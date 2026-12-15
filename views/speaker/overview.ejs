@@ -1,0 +1,46 @@
+<div class="dashboard-head">
+  <div class="letter-heading"><span class="cap letter-label">Speaker portal</span><h1 class="h1">Good to see you, <%= firstName %></h1></div>
+  <span class="pill gold"><%= statusLabel %></span>
+</div>
+<section class="open-banner speaker-banner rv">
+  <%- include('badge') %>
+  <div class="open-copy">
+    <span class="cap open-status"><%= talk?.meta || 'Session assignment pending' %><%= partners.length ? ' · Duo with ' + partners.join(' & ') : '' %></span>
+    <strong class="open-title"><%= previous.title || 'Your seminar title goes here' %></strong>
+    <span class="open-desc"><%= talk ? tabs[talk.day-1].weekday + ', ' + talk.day + ' February 2027 · ' + talk.time + ' WIB' : 'The committee will confirm your slot.' %></span>
+  </div>
+  <% if (selected?.date) { %><div class="clock" data-countdown="<%= selected.date + 'T' + selected.starts + '+07:00' %>">
+    <% for (const item of ['Days','Hrs','Min','Sec']) { %>
+      <div class="clock-unit"><div class="clock-value" data-clock>00</div><div class="clock-label cap"><%= item %></div></div>
+    <% } %>
+  </div><% } %>
+</section>
+<div class="metrics">
+  <% const done = checks.filter(([,complete]) => complete).length
+     for (const [label,value,note] of [['Checklist',done + '/8','Preparation steps'],['Registrants',registrants,'Picked your session'],['Related sessions',previous.related?.length || 0,'Connected colleagues'],['Announcements',unread,'Unread']]) { %>
+    <div class="metric rv"><div class="tilt">
+      <svg width="150" height="60" viewBox="0 0 150 60" aria-hidden="true" class="graph"><path d="M4 46 C24 40 30 20 50 26 S80 44 98 30 S128 10 146 14" fill="none" stroke="white" stroke-width="2.5"/></svg>
+      <span class="metric-label cap"><%= label %></span><span class="metric-count"><%= value %></span><span class="metric-note"><%= note %></span>
+    </div></div>
+  <% } %>
+</div>
+<div class="overview">
+  <section class="plan card rv">
+    <div class="plan-head"><strong class="plan-title">Preparation checklist</strong><strong class="pill"><%= done %> / 8</strong></div>
+    <progress max="8" value="<%= done %>" aria-label="Preparation checklist"></progress>
+    <ul class="checklist">
+      <% for (const [label,complete,section] of checks) { %><li>
+        <a href="/speaker/<%= section %><%= section === 'session' && selected ? '?id=' + selected.id : '' %>">
+          <span class="checkmark <%= complete ? 'checked' : '' %>" aria-label="<%= complete ? 'Complete' : 'To do' %>"><%= complete ? '✓' : '' %></span>
+          <span><%= label %></span><small><%= {profile:'Profile',session:'My session',stream:'Set by committee'}[section] %></small>
+        </a>
+      </li><% } %>
+    </ul>
+  </section>
+  <aside class="progress card rv">
+    <span class="cap letter-label">Latest announcement</span>
+    <strong class="progress-title"><%= news[0]?.title || 'No announcements yet' %></strong>
+    <% if (news[0]) { %><span class="progress-note clamp"><%= news[0].body %></span><% } %>
+    <a class="edit-plan" href="/speaker/announcements">All announcements</a>
+  </aside>
+</div>

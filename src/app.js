@@ -8,11 +8,12 @@ const { rateLimit } = require('express-rate-limit')
 const helmet = require('helmet')
 const bcrypt = require('bcryptjs')
 const { googleProvider, identity } = require('./google')
+const { speakerRoutes } = require('./speakers')
 const { participantRoutes } = require('./participants')
 const { access, login, audit } = require('./accounts')
 
 const destinations = { participant: '/participant', speaker: '/speaker', admin: '/admin' }
-const starts = { speaker: '/speaker/auth/google', admin: '/auth/google?portal=admin' }
+const starts = { admin: '/auth/google?portal=admin' }
 
 function sessionOp(req, method) {
   return promisify(req.session[method]).call(req.session)
@@ -59,7 +60,11 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   const loginLimit = limit(30)
   const pinLimit = limit(5)
   const cookieName = settings.secure ? '__Host-pdsc' : 'pdsc'
-  app.use(express.urlencoded({ extended: false, limit: '8kb' }))
+  const basicForm = express.urlencoded({ extended: false, limit: '8kb' })
+  const sessionForm = express.urlencoded({ extended: false, limit: '230kb', parameterLimit: 16 })
+  app.use((req, res, next) => (
+    req.method === 'POST' && /^\/speaker\/session\/\d+$/.test(req.path) ? sessionForm : basicForm
+  )(req, res, next))
   app.use(session({
     name: cookieName, secret: settings.secret, resave: false, saveUninitialized: false,
     store: new MySQLStore({
@@ -71,7 +76,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
     if (!req.session) return problem(res, 503, 'Sign-in is temporarily unavailable.')
     if (req.method === 'POST') {
       const expected = req.session.csrf
-      const token = req.body?.csrf
+      const token = req.body?.csrf ?? req.get('X-CSRF-Token')
       if (!expected || typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token) ||
           !crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))) {
         return problem(res, 403, 'Please reload the page and try again.')
@@ -125,10 +130,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
     })
   }
 
-  app.get('/speaker', (req, res) => {
-    if (!res.locals.user?.speaker) return signIn(res, 'speaker')
-    res.render('page', { screen: 'hello', portal: 'speaker' })
-  })
+  speakerRoutes(app, pool, settings)
   app.use('/admin', (req, res, next) => {
     if (!res.locals.user?.admin) {
       if (req.method === 'GET' && req.path === '/') return signIn(res, 'admin')

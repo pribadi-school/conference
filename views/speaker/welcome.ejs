@@ -1,0 +1,16 @@
+<div class="dashboard-head">
+  <div class="letter-heading"><span class="cap letter-label">A letter from the Chair</span><h1 class="h1"><%= letter.t %></h1></div>
+  <a class="edit-plan" href="/speaker?lang=<%= indonesian ? 'en' : 'id' %>" lang="<%= indonesian ? 'en' : 'id' %>"><%= letter.s %></a>
+</div>
+<div class="letter-layout" lang="<%= indonesian ? 'id' : 'en' %>">
+  <article class="letter card rv">
+    <strong><%= letter.d %></strong>
+    <% for (const p of letter.p) { %><p class="letter-opening"><%= p %></p><% } %>
+    <div class="signature"><strong class="chair"><%= chair || '' %></strong><%= letter.r %></div>
+  </article>
+  <aside class="letter-aside rv">
+    <strong class="letter-motto">We Don’t Just Teach, We Inspire!</strong>
+    <span><%= letter.q %></span>
+    <div class="letter-actions"><a class="enter btn" href="/speaker/profile"><%= letter.c %></a><span class="cap">#PDSC2027</span></div>
+  </aside>
+</div>

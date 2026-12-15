@@ -33,6 +33,16 @@
           <strong class="talk-name"><%= talk.title %></strong>
           <p class="talk-abstract"><%= talk.abstract %></p>
         </div>
+        <% if (refs.length || related.length) { %>
+          <div class="talk-info">
+            <% if (refs.length) { %><strong class="talk-name">References</strong><ul class="talk-abstract">
+              <% for (const ref of refs) { %><li><% if (ref.type === 'Link' && /^https?:\/\//i.test(ref.text)) { %><a href="<%= ref.text %>" target="_blank" rel="noopener"><%= ref.text %></a><% } else { %><%= ref.text %><% } %></li><% } %>
+            </ul><% } %>
+            <% if (related.length) { %><strong class="talk-name">Related sessions</strong><ul class="talk-abstract">
+              <% for (const item of related) { %><li><a href="/programme/<%= item.id %>">Day <%= item.day %> · <%= item.meta %> · <%= item.title %></a></li><% } %>
+            </ul><% } %>
+          </div>
+        <% } %>
       </div>
     </div>
 <% if (standalone) { %></main>

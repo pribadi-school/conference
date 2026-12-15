@@ -103,8 +103,10 @@ function navigation() {
 function countdown() {
   const units = all('[data-clock]')
   if (!units.length) return
+  const customClock = one('[data-countdown]')
+  const starts = customClock?.dataset.countdown || '2027-02-01T09:00:00+07:00'
   function tick() {
-    const seconds = Math.max(0, Math.floor((Date.parse('2027-02-01T09:00:00+07:00') - Date.now()) / 1000))
+    const seconds = Math.max(0, Math.floor((Date.parse(starts) - Date.now()) / 1000))
     const numbers = [Math.floor(seconds/86400), Math.floor(seconds/3600)%24, Math.floor(seconds/60)%60, seconds%60]
     units.forEach((el,i) => { el.textContent = String(numbers[i]).padStart(2,'0') })
     if (seconds) setTimeout(tick, 1000)
@@ -112,7 +114,7 @@ function countdown() {
       const finished = Date.now() >= Date.parse('2027-02-04T16:05:00+07:00')
       one('.countdown,.clock').hidden = true
       const copy = one('.open-title')
-      if (copy) copy.textContent = finished ? 'Thank you for joining PDSC 2027.' : 'The conference is underway.'
+      if (copy && !customClock) copy.textContent = finished ? 'Thank you for joining PDSC 2027.' : 'The conference is underway.'
     }
   }
   tick()

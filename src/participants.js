@@ -29,9 +29,15 @@ function participantRoutes(app, pool, settings, sessionOp) {
   })
   app.get('/programme/:id', async (req, res) => {
     if (!/^\d+$/.test(req.params.id)) return res.sendStatus(404)
-    const talk = (await rowsFor(req, res)).find(r => r.id === Number(req.params.id))
+    const sessions = await rowsFor(req, res)
+    const talk = sessions.find(r => r.id === Number(req.params.id))
     if (!talk) return res.sendStatus(404)
-    res.render('details', { talk, standalone: req.query.fragment !== '1' })
+    const [[published]] = await pool.execute(`SELECT r.refs,r.related FROM published_session_revisions link
+      JOIN session_revisions r ON r.id=link.revision_id AND r.session_id=link.session_id
+      WHERE link.session_id=? AND r.action='submitted'`, [talk.id])
+    const refs = published?.refs || []
+    const related = sessions.filter(row => published?.related.includes(row.id))
+    res.render('details', { talk, refs, related, standalone: req.query.fragment !== '1' })
   })
   app.get('/speakers/:id/photo', async (req, res) => {
     if (!settings.uploadDir || !/^\d+$/.test(req.params.id)) return res.sendStatus(404)

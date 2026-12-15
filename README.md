@@ -1,12 +1,12 @@
 # PDSC 2027
 
-Milestone B adds the public programme, registration and participant portal to the Express, Google OpenID Connect and MySQL foundation. The approved [plan](PLAN.md) links to the private local export. [Deployment](DEPLOY.md) covers cPanel and Google configuration.
+The app includes the public programme, registration and both the participant and speaker portals to the Express, Google OpenID Connect and MySQL foundation. The approved [plan](PLAN.md) links to the private local export. [Deployment](DEPLOY.md) covers cPanel and Google configuration.
 
 ## Current scope
 
 Guests can plan sessions on `/`. Their choices merge into the account on sign-in. The four keynotes are mandatory. A participant completes registration at `/participant/register` and lands on the welcome letter at `/participant`. Set `CHAIR_NAME` in the local environment for the signature. The programme supports day tabs, search and language filters. Share-card photos are processed in the browser.
 
-The public pages only read published speaker and session snapshots. The speaker and committee editors are scheduled for C and D. A stream becomes available when the day has an 11-character YouTube video ID in `streams`. Code entry and certificate downloads are reserved for E. Daily challenges open in F. Until then, the pages show the pre-event state.
+The public pages only read published speaker and session snapshots. Speakers edit their private profile and session from their portal. The committee editor is scheduled for Milestone D. A stream becomes available when the day has an 11-character YouTube video ID in `streams`. Code entry and certificate downloads are reserved for E. Daily challenges open in F. Until then, the pages show the pre-event state.
 
 ## Local setup
 
@@ -33,8 +33,12 @@ Both programme seeds are transactional and leave an existing programme unchanged
 
 Use the same origin in `BASE_URL`. The committee uses the first callback. See [DEPLOY.md](DEPLOY.md) for speaker and committee provisioning.
 
+The speaker portal opens at `/speaker`. The allowlist entry needs a roster link in `speaker_allowlist.speaker_id` for editing. The default local guide directory is `tmp/speaker-guide`. Configure private photo storage with `UPLOAD_DIR` and a guide directory with `SPEAKER_GUIDE_DIR` for production.
+
 ## Tests
 
 - `npm test` runs configuration and signed-token checks offline. The integration suite is skipped unless `TEST_DB_NAME` is set.
 - Create a disposable MySQL database ending in `_test` and grant the configured database user access to it. Run `TEST_DB_NAME=pdsc_a_test npm test` to exercise HTTP and session behaviour. The suite migrates, seeds and inserts synthetic test records into that database. Use a fresh test database for a clean run.
 - Google token tests use a local signing key and a simulated provider. Actual Google and Passenger checks are in the deployment guide.
+
+- Set `TEST_SPEAKER_DB_NAME` to a separate, clean database ending in `_test` to exercise speaker profile validation, re-encoded photos and concurrent duo edits.

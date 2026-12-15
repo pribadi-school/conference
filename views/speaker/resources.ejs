@@ -1,0 +1,34 @@
+<div class="letter-heading"><span class="cap letter-label">Templates, guides and reading</span><h1 class="h1">Resources</h1></div>
+<div class="resource-grid">
+  <section class="editor card rv"><h2>Slide template</h2><p>White 16:9 Canva template. Keep the right third clear for your video.</p>
+    <% if (slidesTemplate) { %><a href="<%= slidesTemplate %>" target="_blank" rel="noopener">Open the slide template ↗</a><% } else { %><small>Link coming soon</small><% } %>
+  </section>
+  <section class="editor card rv"><h2>Speaker guide</h2><p>Instructions for preparing, recording and sharing your session.</p>
+    <a href="/speaker/guide">Read the bilingual guide →</a>
+    <div class="editor-controls"><a href="/speaker/guide/en.pdf">English PDF</a><a href="/speaker/guide/id.pdf" lang="id">PDF Bahasa Indonesia</a></div>
+  </section>
+  <section class="editor card rv"><h2>PDSC 2027 logo</h2><p>High-resolution conference logo for the top right of your slides.</p><a href="/assets/logo/pdsc-h-colorT.png" download="PDSC-2027-logo.png">Download logo ↓</a></section>
+</div>
+<section class="editor card rv">
+  <div class="dashboard-head">
+    <div><span class="cap letter-label">Reference library</span><h2>Inspiration and evidence for your session</h2></div>
+    <label class="lbl library-search">Search references<input type="search" class="fld" data-library-query placeholder="Search assessment, AI, PTK…"></label>
+  </div>
+  <p>Start with the Cambridge framework or open a theme to see its references.</p>
+  <div class="framework-grid">
+    <% for (const item of frameworks) { %><a href="<%= item.url %>" target="_blank" rel="noopener"><small><%= item.tag %></small><strong><%= item.t %></strong></a><% } %>
+  </div>
+  <div class="library">
+    <% for (const [topic,subtitle,refs,description] of library) { %>
+      <details data-theme><summary><strong><%= topic %><small lang="id"><%= subtitle %></small></strong><span class="pill"><%= refs.length %> <%= refs.length === 1 ? 'reference' : 'references' %></span></summary>
+        <p class="suggestion"><%= description %></p>
+        <ul><% for (const [label,url,tag] of refs) { %><li><% if (url) { %><a href="<%= url %>" target="_blank" rel="noopener"><%= label %> ↗</a><% } else { %><span><%= label %></span><% } %><span class="pill"><%= tag %></span></li><% } %></ul>
+      </details>
+    <% } %>
+  </div>
+  <p data-library-empty hidden>No references match your search.</p>
+</section>
+<section class="editor card rv">
+  <span class="cap letter-label">Suggested structure</span><h2>Your 25-minute presentation</h2>
+  <div class="outline-grid"><% for (const part of outline) { %><div><span class="pill"><%= part.min %></span><strong><%= part.t %></strong><small><%= part.d %></small></div><% } %></div>
+</section>

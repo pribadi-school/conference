@@ -1,0 +1,21 @@
+<div class="watch-heading"><span class="cap watch-label">Recorded by the IT team · premieres on YouTube Live</span><h1 class="h1">Stream and recording</h1></div>
+<div class="broadcasts">
+  <% for (const [i,[label,done,date,copy]] of [
+    ['Technical rehearsal',production.rehearsed_at,production.rehearsal_at,'The IT team will check your slides and delivery.'],
+    ['Video recording',production.recorded_at,production.recording_at,'The IT team will record your full 25-minute presentation.'],
+    ['Editing',production.edited_at,null,'The IT team adds conference branding.'],
+    ['Premiere',production.aired_at,null,'Your recorded presentation plays during the live broadcast.']
+  ].entries()) { %><article class="editor card rv">
+    <div class="plan-head"><span class="stage"><%= i+1 %></span><span class="pill <%= done ? 'complete' : '' %>"><%= done ? 'Complete' : date ? 'Scheduled' : 'To be confirmed' %></span></div>
+    <h2><%= label %></h2><p><%= copy %></p>
+    <% if (done || date) { %><small><%= when(done || date) %></small><% } %>
+  </article><% } %>
+</div>
+<div class="overview">
+  <section class="plan card rv"><span class="cap letter-label">Broadcast</span>
+    <strong class="plan-title"><%= talk ? 'Day ' + talk.day + ' · YouTube Live' : 'Session assignment pending' %></strong>
+    <% if (talk) { %><span class="progress-note">Your video premieres during your <%= talk.time %> WIB slot.</span><% } %>
+    <% if (video) { %><a class="action red-action" href="https://www.youtube.com/watch?v=<%= video %>" target="_blank" rel="noopener">Open YouTube Live ↗</a><% } else { %><small>Link coming soon</small><% } %>
+  </section>
+  <section class="progress card rv"><span class="cap letter-label">Recording tips</span><ul class="tips"><% for (const tip of tips) { %><li><%= tip %></li><% } %></ul></section>
+</div>

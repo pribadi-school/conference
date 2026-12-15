@@ -1,0 +1,17 @@
+<div class="letter-heading"><span class="cap letter-label">All 40 sessions</span><h1 class="h1">Programme</h1></div>
+<div class="programme-tabs" role="tablist" aria-label="Day">
+  <% for (const t of tabs) { %><button class="btn" type="button" role="tab" data-tab="<%= t.day %>" aria-selected="<%= t.day === 1 %>"><%= t.label %> · <%= t.weekday.slice(0,3) %></button><% } %>
+</div>
+<% for (const t of tabs) { %>
+  <ol class="programme-list card" data-panel="<%= t.day %>" <%= t.day === 1 ? '' : 'hidden' %>>
+    <% if (!t.sessions.length) { %><li class="programme-row">The programme will be announced soon.</li><% } %>
+    <% for (const row of t.sessions) { const mine = assigned.some(s => s.id === row.id); %>
+      <li class="programme-row <%= mine ? 'mine' : '' %>" data-kind="<%= row.isKeynote ? 'keynote' : 'session' %>">
+        <span class="programme-time"><%= row.time %></span>
+        <span class="programme-copy"><span class="topic-meta cap"><%= row.meta %></span><button class="teacher" data-event="<%= row.id %>"><%= mine && row.id === selected?.id ? name + (partners.length ? ' & ' + partners.join(' & ') : '') : row.speaker %></button><span class="topic-title"><%= row.title %></span></span>
+        <% if (mine) { %><a class="pill complete" href="/speaker/session?id=<%= row.id %>">Your session</a><% } %>
+      </li>
+    <% } %>
+  </ol>
+<% } %>
+<p class="empty" role="status" hidden>No matching sessions. Try another search.</p>

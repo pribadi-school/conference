@@ -11,6 +11,7 @@
   <script defer src="/assets/conference.js"></script>
 </head>
 <body>
+<% const school = typeof speakerLogin !== 'undefined'; %>
 
 <div class="login">
   <canvas id="setCanvas" aria-hidden="true" class="login-sky"></canvas>
@@ -28,18 +29,18 @@
       <%- include('participant/register') %>
       <% } else { %>
       <div class="login-intro">
-        <h2 class="login-heading">Register free</h2>
-        <p class="login-copy">Sign in with Google to choose your sessions, watch the conference and earn your certificate.</p>
+        <h2 class="login-heading"><%= school ? "Speaker portal" : "Register free" %></h2>
+        <p class="login-copy"><%= school ? "For teachers of Sekolah Pribadi Depok who speak at PDSC 2027. Sign in with your school Google account." : "Sign in with Google to choose your sessions, watch the conference and earn your certificate." %></p>
       </div>
       <% if (enabled) { %>
-      <a class="google-button btn" href="/auth/google">
+      <a class="google-button btn" href="<%= school ? "/speaker/auth/google" : "/auth/google" %>">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"></path><path fill="#34A853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.6H2.2v2.8A11 11 0 0 0 12 23z"></path><path fill="#FBBC05" d="M5.8 14a6.6 6.6 0 0 1 0-4.2V7H2.2a11 11 0 0 0 0 9.8z"></path><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7l3.6 2.8C6.7 7.2 9.1 5.4 12 5.4z"></path></svg>
-        Continue with Google</a>
+        <%= school ? "Continue with school account" : "Continue with Google" %></a>
       <% } else { %>
         <p role="status">Google sign-in is unavailable in this local preview.</p>
       <% } %>
-      <p class="account-hint">Any Google account · it takes a few seconds</p>
-      <p class="privacy">By signing in you agree that your name and email are used for registration, attendance and certificates.</p>
+      <p class="account-hint"><%= school ? "Only invited school accounts can sign in" : "Any Google account · it takes a few seconds" %></p>
+      <p class="privacy"><%= school ? "Need help signing in? Contact the PDSC 2027 committee." : "By signing in you agree that your name and email are used for registration, attendance and certificates." %></p>
       <% } %>
     </div>
   </div>

@@ -1,0 +1,8 @@
+<div class="speaker-badge tilt">
+  <div class="badge-portrait">
+    <img data-badge-photo <% if (photo) { %>src="<%= photo %>"<% } else { %>hidden<% } %> alt="Your speaker photo">
+    <span data-badge-initials <%= photo ? 'hidden' : '' %>><%= initials %></span>
+  </div>
+  <span class="badge-dot" aria-hidden="true"></span>
+  <div class="badge-label"><span class="cap">PDSC 2027 · Speaker</span><strong data-badge-name><%= name %></strong></div>
+</div>

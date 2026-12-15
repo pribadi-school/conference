@@ -12,3 +12,5 @@ design-export/
 *.pem
 *.key
 client_secret*.json
+
+/output/pdf/

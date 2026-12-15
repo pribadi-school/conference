@@ -54,3 +54,11 @@ cd /home/ACCOUNT/conference-app && /home/ACCOUNT/nodevenv/conference-app/VERSION
 - Test admin sign-in, incorrect PIN, unlock, lock and PIN rotation. Confirm a refresh or Passenger restart preserves valid sessions. Inspect secure cookies and proxy configuration if a callback loses its session.
 - Confirm `.env`, the checkout, scripts and raw design files are unavailable over HTTP. HTTP request throttles are per Node process. For multiple Passenger processes, configure shared limits at the hosting layer before public traffic.
 - If a deploy fails, stop traffic while recovering. Files may have been copied before a later step failed. Review the cPanel log, restore the previous application backup and compatible database backup if necessary, then restart Passenger. Revert the faulty change in Git with a new commit before the next deployment. Avoid overwriting the live environment file or uploads.
+
+## Speaker portal
+
+- Set `UPLOAD_DIR` to an absolute directory outside the web root. Give the Passenger user write access. Back up this directory with the database so saved profile and published photos remain available. Verify `node -e "require('sharp')"` in the cPanel Node environment during setup.
+- In `speaker_allowlist`, set each invited email's `speaker_id` to the corresponding roster entry. Session access comes from the assignments in `session_speakers`. An invitation without a roster link allows sign-in and access to the guide while the committee completes the assignment.
+- Unpack the private speaker guide package outside the web root and set `SPEAKER_GUIDE_DIR` to the resulting directory. Keep `index.html`, `img/`, `en.pdf` and `id.pdf` together. Local development defaults to `tmp/speaker-guide`. The portal serves these files to signed-in speakers.
+- Set `SLIDES_TEMPLATE_URL` when the approved Canva template is available.
+- Verify that a speaker can save a photo and an 80–150-word profile, save a session draft, submit the session and see its revision history. Confirm the two partners share the same session. Admin review and publishing controls are scheduled for Milestone D.

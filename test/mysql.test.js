@@ -150,7 +150,7 @@ test('MySQL and HTTP integration', { skip: !process.env.TEST_DB_NAME }, async t 
     await speaker(403)
     claims.hd = 'pribadidepok.sch.id'
     await speaker(303)
-    await agent.get('/speaker').expect(200, /signed in to the speaker/)
+    await agent.get('/speaker').expect(200, /Welcome, outstanding educators/)
     await agent.get('/participant').expect(200, /Welcome to PDSC 2027, Nadia!/)
     await pool.execute('UPDATE speaker_allowlist SET active=0 WHERE email=?', [email])
     await agent.get('/speaker').expect(200, /invited/)

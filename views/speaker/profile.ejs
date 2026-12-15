@@ -1,0 +1,59 @@
+<div class="letter-heading"><span class="cap letter-label">Shown on the website after committee publication</span><h1 class="h1">Profile and speaker badge</h1></div>
+<% if (saved) { %><p class="save-note" role="status">Profile saved. Your current revision is private.</p><% } %>
+<% if (!speaker) { %>
+  <p class="editor card">The committee needs to link this account to your speaker profile before you can make changes.</p>
+<% } else { %>
+<form data-edit data-profile action="/speaker/profile" method="post" enctype="multipart/form-data" class="profile-grid">
+  <input type="hidden" name="revision" value="<%= profile?.id || 0 %>">
+  <div class="profile-side">
+    <section class="editor card rv badge-editor" data-original="<%= photo ? '/speaker/photo/original?v=' + profile.id : '' %>">
+      <%- include('badge') %>
+      <label class="photo-btn btn">Upload photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" class="photo-input"></label>
+      <div class="editor-controls" role="group" aria-label="Colour filter">
+        <% for (const [key,label] of [['none','Original'],['soft','Soft blue'],['duo','Duotone']]) { %>
+          <label class="choice"><input type="radio" name="tone" value="<%= key %>" <%= (profile?.tone || 'none') === key ? 'checked' : '' %>><span><%= label %></span></label>
+        <% } %>
+      </div>
+      <label class="lbl">Zoom <input name="zoom" type="range" min="1" max="2.2" step=".05" value="<%= profile?.zoom || 1 %>"></label>
+    </section>
+    <aside class="editor card rv">
+      <h2>How to write a bio that invites people in</h2>
+      <p>Introduce who you are, what you teach, what you care about and one example from your classroom.</p>
+      <ul><li>Write in the third person.</li><li>Keep it 80–150 words.</li><li>Finish with a personal detail.</li></ul>
+    </aside>
+  </div>
+  <div class="profile-side">
+    <section class="editor card rv">
+      <label class="lbl">Full name with academic title<input class="fld" name="name" maxlength="255" value="<%= profile?.display_name ?? name %>"></label>
+      <label class="lbl">Role<input class="fld" name="role" maxlength="255" value="<%= profile?.speaker_role ?? speaker.field ?? '' %>"></label>
+      <label class="lbl">Speaker bio (80–150 words)<textarea class="fld" name="bio" rows="8" maxlength="4000" data-count="bio"><%= profile?.bio || '' %></textarea><small data-counter="bio"></small></label>
+      <div class="editor-controls">
+        <button type="submit" name="intent" value="complete" class="action blue btn">Save profile</button>
+        <button type="submit" name="intent" value="draft" class="action btn">Save draft</button>
+      </div>
+      <p role="status" data-feedback hidden></p>
+      <% if (profile) { %><small>Last saved <%= when(profile.created_at) %></small><% } %>
+    </section>
+    <section class="editor card rv generator">
+      <h2>✦ Bio generator</h2>
+      <p>Fill in what you like, then generate as many versions as you want.</p>
+      <div class="field-grid">
+        <% for (const [key,label,example] of [
+          ['bgName','Name with academic title',name],['bgRole','Subject or role','English teacher'],['bgLevel','Grade or level','Grade 8'],
+          ['bgYears','Years teaching','7'],['bgFocus','What do you care about in class?','getting every student involved'],
+          ['bgTopic','Your session topic','student-led book clubs'],['bgWin','One proud moment or result','students recommending books'],
+          ['bgBelief','Your teaching belief (optional)','each child has a story worth hearing'],['bgHuman','A human touch (optional)','loves hiking and black coffee']
+        ]) { %>
+          <label class="lbl"><%= label %><input class="fld" data-gen-input="<%= key %>" maxlength="255" placeholder="<%= example %>"></label>
+        <% } %>
+      </div>
+      <div class="field-grid">
+        <label class="lbl">Tone<select class="fld" data-gen-input="bgTone"><option value="formal">Formal</option><option value="warm">Warm</option><option value="inspiring">Inspiring</option></select></label>
+        <label class="lbl">Pronoun (English)<select class="fld" data-gen-input="bgPron"><option value="she">She / her</option><option value="he">He / his</option></select></label>
+        <label class="lbl">Language<select class="fld" data-gen-input="bgLang"><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
+      </div>
+      <%- include('suggestion', { kind:'bio', label:'Generate my bio' }) %>
+    </section>
+  </div>
+</form>
+<% } %>

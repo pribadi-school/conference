@@ -50,3 +50,5 @@ html:not(.animate) .rv { opacity:1;transform:none }
   .wait #setHdr { opacity:1!important }
   .tilt { transform:none!important }
 }
+.detail-panel a:not(.detail-close) { color:#9fd0ff }
+.detail-panel ul { padding-left:20px }

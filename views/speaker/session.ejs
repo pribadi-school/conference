@@ -1,0 +1,83 @@
+<div class="dashboard-head">
+  <div class="letter-heading">
+    <% if (partners.length) { %><span class="cap letter-label">Shared with <%= partners.join(' & ') %> · both can edit</span><% } %>
+    <h1 class="h1">My session</h1>
+  </div>
+  <span class="pill gold"><%= statusLabel %></span>
+</div>
+<% if (!selected) { %><p class="editor card">Your session assignment will appear here once the committee links it to your profile.</p><% } else { %>
+<% if (assigned.length > 1) { %><nav class="editor-controls" aria-label="Your sessions">
+  <% for (const item of assigned) { %><a class="action" aria-current="<%= item.id === selected.id ? 'page' : 'false' %>" href="/speaker/session?id=<%= item.id %>">Session on <%= item.date || 'a date to be confirmed' %><%= item.starts ? ' · ' + item.starts.slice(0,5) + ' WIB' : '' %></a><% } %>
+</nav><% } %>
+<% if (saved) { %><p class="save-note" role="status"><%= saved === 'submit' ? 'Submitted for committee review.' : 'Draft saved.' %></p><% } %>
+<ol class="session-steps" aria-label="Session preparation"><li>Title and topic</li><li>Abstract</li><li>Presentation</li><li>References</li></ol>
+<form class="session-editor" data-edit action="/speaker/session/<%= selected.id %>" method="post">
+  <input name="revision" type="hidden" value="<%= previous.id || 0 %>">
+  <input name="refs" type="hidden" value="<%= JSON.stringify(previous.refs || []) %>">
+  <input name="related" type="hidden" value="<%= JSON.stringify(previous.related || []) %>">
+  <section class="editor card rv">
+    <h2>Title and topic</h2>
+    <div class="session-tip"><strong>Share it, however simple it feels.</strong><span>A seating change, an exit ticket or a five-minute warm-up can help another teacher. See <a href="/speaker/resources">Resources</a> for templates, structure and examples.</span></div>
+    <label class="lbl">Seminar title<input class="fld" name="title" maxlength="255" value="<%= previous.title || '' %>"></label>
+    <div class="editor-controls">
+      <button type="button" class="action btn" data-titles>Suggest more engaging titles</button>
+      <button type="button" class="action btn" data-title-undo hidden>Back to my own title</button>
+    </div>
+    <div class="suggestion" data-titles-out hidden></div>
+    <label class="lbl">Topic — in your own words<input class="fld" name="topic" maxlength="255" value="<%= previous.topic || '' %>"></label>
+    <label class="lbl">Presentation language<select class="fld" name="lang">
+      <option value="">Choose a language…</option>
+      <% for (const [key,label] of Object.entries(languages)) { %><option value="<%= key %>" <%= previous.language_code === key ? 'selected' : '' %>><%= label %></option><% } %>
+    </select></label>
+    <label class="lbl">Keywords — separate with commas<input class="fld" name="keywords" maxlength="400" value="<%= (previous.keywords || []).join(', ') %>" placeholder="3–5 keywords"></label>
+  </section>
+  <section class="editor card rv">
+    <h2>Abstract</h2>
+    <div class="suggestion generator">
+      <h3>✦ Abstract generator</h3>
+      <p>Answer four short questions in your own words. It follows your presentation language.</p>
+      <div class="field-grid">
+        <% for (const [key,label] of [['abWhat','What did you do in class?'],['abWhy','Why did you try it?'],['abRes','What happened to your students?'],['abTry','What can participants try in their own class?']]) { %>
+          <label class="lbl"><%= label %><textarea class="fld" rows="2" maxlength="500" data-gen-input="<%= key %>"></textarea></label>
+        <% } %>
+      </div>
+      <%- include('suggestion', { kind:'abstract', label:'Generate my abstract' }) %>
+    </div>
+    <label class="lbl">Abstract (30–250 words)<textarea class="fld" name="abstract" rows="8" maxlength="8000" data-count="abstract"><%= previous.abstract_text || '' %></textarea><small data-counter="abstract"></small></label>
+  </section>
+  <section class="editor card rv">
+    <h2>Presentation</h2>
+    <label class="lbl">Slides link<input class="fld" type="url" name="link" maxlength="2048" value="<%= previous.slides_link || '' %>" placeholder="https://docs.google.com/presentation/…"></label>
+    <% if (previous.slides_link) { %><a href="<%= previous.slides_link %>" target="_blank" rel="noopener">Open saved slides ↗</a><% } %>
+  </section>
+  <section class="editor card rv">
+    <h2>References</h2><p>Links or citations you use. Participants will see these on your published session page.</p>
+    <div data-list="refs"></div>
+    <div class="field-actions">
+      <label class="lbl">Type<select class="fld" data-ref-type><option>Link</option><option>Citation</option></select></label>
+      <label class="lbl grow">URL or citation<input class="fld" data-ref-text maxlength="2048"></label>
+      <button type="button" class="action btn" data-add-ref>+ Add</button>
+    </div>
+  </section>
+  <section class="editor card rv">
+    <h2>Related sessions</h2><p>Connect your session with colleagues whose topics fit together.</p>
+    <div data-list="related"></div>
+    <div class="field-actions"><label class="lbl grow">Link a session<select class="fld" data-related>
+      <option value="">Choose a session…</option>
+      <% for (const row of rows.filter(row => row.id !== selected.id)) { %><option value="<%= row.id %>">Day <%= row.day %> · <%= row.meta %> · <%= row.title %></option><% } %>
+    </select></label><button type="button" class="action btn" data-connect>Connect</button></div>
+  </section>
+  <section class="editor card rv">
+    <% if (submission?.comment) { %><p class="committee-note"><strong>Committee comment</strong><br><%= submission.comment %></p><% } %>
+    <p role="status" data-feedback hidden></p>
+    <div class="editor-controls">
+      <button type="submit" name="intent" value="draft" formnovalidate class="action btn">Save draft</button>
+      <button type="submit" name="intent" value="submit" class="action blue btn"><%= submission ? 'Update submission' : 'Submit for review' %></button>
+      <% if (previous.created_at) { %><small>Last saved <%= when(previous.created_at) %></small><% } %>
+    </div>
+  </section>
+</form>
+<% if (versions.length) { %><details class="editor card"><summary>Revision history</summary><ul class="history">
+  <% for (const version of versions) { %><li><strong><%= version.action === 'submitted' ? 'Submitted for review' : 'Draft saved' %></strong><span><%= version.author %> · <%= when(version.created_at) %></span></li><% } %>
+</ul></details><% } %>
+<% } %>

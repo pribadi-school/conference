@@ -1,0 +1,197 @@
+const path = require('node:path')
+const fs = require('node:fs/promises')
+const { createHash } = require('node:crypto')
+const multer = require('multer')
+const { transaction } = require('./db')
+const { audit } = require('./accounts')
+const { programme, summary, initials, languages } = require('./programme')
+const { EditError, words, webLink, profileInput, roster, currentProfile, checkRevision, saveSession } = require('./speaker-content')
+const { photoRoot, newPhoto, maxSize, keyPattern } = require('./speaker-photos')
+const { speakerNav, letter, library, frameworks, outline, tips } = require('./speaker-copy')
+
+const upload = multer({ limits: { fileSize: maxSize, files: 1, fields: 10, fieldSize: 8000, parts: 12 } }).single('photo')
+const formatDate = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+})
+const when = value => value ? formatDate.format(value) + ' WIB' : ''
+
+async function loadWork(pool, user, selection) {
+  const speaker = await roster(pool, user.email)
+  const profile = await currentProfile(pool, speaker?.id)
+  const [assigned] = speaker ? await pool.execute(`SELECT s.id,DATE_FORMAT(day.event_date,'%Y-%m-%d') AS date,
+      slot.starts_wib AS starts,slot.ends_wib AS ends
+      FROM session_speakers link JOIN sessions s ON s.id=link.session_id
+      LEFT JOIN programme_slots slot ON slot.id=s.slot_id
+      LEFT JOIN conference_days day ON day.id=slot.day_id
+      WHERE link.speaker_id=? ORDER BY day.event_date,slot.starts_wib,s.id`, [speaker.id]) : [[]]
+  const selected = selection ? assigned.find(row => row.id === Number(selection)) : assigned[0]
+  if (selection && !selected) throw new EditError('This session is not assigned to your account.', 404)
+  const id = selected?.id
+  const partners = id ? (await pool.execute(`SELECT COALESCE(p.display_name,sp.display_name) AS name
+      FROM session_speakers link JOIN speakers sp ON sp.id=link.speaker_id
+      LEFT JOIN published_speakers p ON p.speaker_id=sp.id
+      WHERE link.session_id=? AND sp.id<>? ORDER BY link.position_no`, [id, speaker.id]))[0].map(p => p.name) : []
+  const versions = id ? (await pool.execute(`SELECT r.id,r.action,r.created_at,u.display_name AS author
+      FROM session_revisions r JOIN users u ON u.id=r.author_id
+      WHERE r.session_id=? ORDER BY r.id DESC LIMIT 20`, [id]))[0] : []
+  const previous = versions.length ? (await pool.execute('SELECT * FROM session_revisions WHERE id=?', [versions[0].id]))[0][0] : {}
+  const submission = id ? (await pool.execute(`SELECT r.id,review.decision,review.comment
+      FROM session_revisions r LEFT JOIN session_reviews review ON review.revision_id=r.id
+      WHERE r.session_id=? AND r.action='submitted' ORDER BY r.id DESC,review.id DESC LIMIT 1`, [id]))[0][0] : null
+  const production = id ? (await pool.execute('SELECT * FROM production_status WHERE session_id=?', [id]))[0][0] || {} : {}
+  const [[{ registrants }]] = id ? await pool.execute('SELECT COUNT(*) AS registrants FROM plans WHERE session_id=?', [id]) : [[{ registrants: 0 }]]
+  return { speaker, profile, assigned, selected, partners, versions, submission, production, registrants, previous }
+}
+
+function speakerRoutes(app, pool, settings) {
+  app.use('/speaker', (req, res, next) => {
+    if (res.locals.user?.speaker) return next()
+    if (req.method === 'GET' && req.path === '/') return res.render('login', { registration: false, speakerLogin: true })
+    if (req.method === 'GET' && !req.path.startsWith('/photo/')) return res.redirect('/speaker')
+    res.sendStatus(403)
+  })
+
+  app.get('/speaker/photo/:variant', async (req, res) => {
+    if (!['original','badge'].includes(req.params.variant)) return res.sendStatus(404)
+    const owner = await roster(pool, res.locals.user.email)
+    const profile = await currentProfile(pool, owner?.id)
+    const key = req.params.variant === 'original' ? profile?.original_key : profile?.photo_key
+    if (!keyPattern.test(key || '')) return res.sendStatus(404)
+    res.sendFile(key, { root: photoRoot(settings), dotfiles: 'deny' }, error => {
+      if (error && !res.headersSent) res.sendStatus(404)
+    })
+  })
+
+  app.post('/speaker/profile', (req, res, next) => upload(req, res, error => {
+    if (error) return res.status(422).json({ message: 'Choose one JPEG, PNG or WebP photo up to 5 MB.' })
+    next()
+  }), async (req, res, next) => {
+    const created = []
+    let committing = false
+    try {
+      const values = profileInput(req.body)
+      const owner = await roster(pool, res.locals.user.email)
+      if (!owner) throw new EditError('Ask the committee to link your speaker profile.', 409)
+      const previous = await currentProfile(pool, owner.id)
+      checkRevision(req.body, previous)
+      const { originalKey, photoKey } = await newPhoto(settings, previous, req.file, values, created)
+      await transaction(pool, async db => {
+        const locked = await roster(db, res.locals.user.email, true)
+        if (locked?.id !== owner.id) throw new EditError('Your speaker assignment changed. Reload the page.', 409)
+        checkRevision(req.body, await currentProfile(db, owner.id))
+        await db.execute(`INSERT INTO speaker_revisions (speaker_id,author_id,display_name,speaker_role,bio,original_key,photo_key,tone,zoom)
+          VALUES (?,?,?,?,?,?,?,?,?)`, [owner.id, res.locals.user.id, values.name, values.role, values.bio,
+          originalKey || null, photoKey || null, values.tone, values.zoom])
+        await audit(db, res.locals.user.id, 'speaker.profile.saved')
+        committing = true
+      })
+      res.json({ url: '/speaker/profile?saved=1' })
+    } catch (error) {
+      if (!committing) await Promise.allSettled(created.map(file => fs.unlink(file)))
+      if (error instanceof EditError) return res.status(error.status).json({ message: error.message })
+      next(error)
+    }
+  })
+  app.post('/speaker/session/:id', async (req, res, next) => {
+    const id = Number(req.params.id)
+    if (!Number.isSafeInteger(id) || id < 1) return res.sendStatus(404)
+    try {
+      await saveSession(pool, res.locals.user, id, req.body)
+      res.json({ url: '/speaker/session?id=' + id + '&saved=' + req.body.intent })
+    } catch (error) {
+      if (error instanceof EditError) return res.status(error.status).json({ message: error.message })
+      next(error)
+    }
+  })
+
+  app.post('/speaker/announcements/:id/read', async (req, res) => {
+    if (!/^\d+$/.test(req.params.id)) return res.sendStatus(404)
+    await pool.execute(`INSERT INTO announcement_reads (announcement_id,user_id)
+      SELECT id,? FROM announcements WHERE id=? AND audience IN ('all','speakers') AND published_at<=CURRENT_TIMESTAMP
+      ON DUPLICATE KEY UPDATE user_id=?`, [res.locals.user.id, req.params.id, res.locals.user.id])
+    res.redirect(303, '/speaker/announcements')
+  })
+
+  const guideDir = settings.guideDir || (!settings.production ? path.resolve(__dirname, '../tmp/speaker-guide') : '')
+  app.get('/speaker/guide', async (req, res) => {
+    try {
+      if (!guideDir) throw Object.assign(Error(), { code: 'ENOENT' })
+      const html = await fs.readFile(path.join(guideDir, 'index.html'), 'utf8')
+      const hashes = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), ([,code]) =>
+        "'sha256-" + createHash('sha256').update(code).digest('base64') + "'")
+      res.set('Content-Security-Policy', `default-src 'self'; script-src 'self' ${hashes.join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`)
+      res.send(html)
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+      res.status(503).render('speaker/error', { message: 'The speaker guide is being prepared.', back: '/speaker/resources' })
+    }
+  })
+  app.get('/speaker/guide/:file', (req, res) => {
+    if (!guideDir || !['en.pdf','id.pdf'].includes(req.params.file)) return res.sendStatus(404)
+    res.download(req.params.file, 'PDSC 2027 Speaker Guide ' + req.params.file, { root: path.resolve(guideDir) },
+      error => { if (error && !res.headersSent) res.sendStatus(404) })
+  })
+  app.get('/speaker/guide/img/:file', (req, res) => {
+    if (!guideDir || !/^[\w-]+\.(?:jpg|png)$/.test(req.params.file)) return res.sendStatus(404)
+    res.sendFile(req.params.file, { root: path.resolve(guideDir, 'img'), dotfiles: 'deny' },
+      error => { if (error && !res.headersSent) res.sendStatus(404) })
+  })
+
+  app.get(['/speaker', '/speaker/:page'], async (req, res, next) => {
+    const page = req.params.page || 'welcome'
+    if (!speakerNav.some(item => item[0] === page)) return res.sendStatus(404)
+    const user = res.locals.user
+    let work
+    try { work = await loadWork(pool, user, req.query.id) }
+    catch (error) {
+      if (error instanceof EditError) return res.status(error.status).render('speaker/error', { message: error.message, back: '/speaker/session' })
+      return next(error)
+    }
+    const { profile, speaker, selected, previous, submission, production } = work
+    const rows = await programme(pool, null)
+    const { tabs } = summary(rows)
+    const talk = rows.find(row => row.id === selected?.id)
+    const [[stream]] = talk ? await pool.execute('SELECT youtube_id FROM streams WHERE day_id=?', [talk.day]) : [[]]
+    const video = /^[\w-]{11}$/.test(stream?.youtube_id || '') ? stream.youtube_id : null
+    const [news] = await pool.execute(`SELECT a.*,r.read_at FROM announcements a
+      LEFT JOIN announcement_reads r ON a.id=r.announcement_id AND r.user_id=?
+      WHERE a.audience IN ('all','speakers') AND a.published_at<=CURRENT_TIMESTAMP
+      ORDER BY a.pinned DESC,a.published_at DESC,a.id DESC`, [user.id])
+    const status = { approved:'Approved', changes_requested:'Changes requested' }[submission?.decision] || 'Submitted'
+    const statusLabel = previous.id ? previous.action === 'draft' ? 'Draft' : status : 'Not started'
+    const count = words(profile?.bio || '')
+    const abstractCount = words(previous.abstract_text || '')
+    const checks = [
+      ['Complete your profile and bio', count >= 80 && count <= 150 && profile.display_name && profile.speaker_role, 'profile'],
+      ['Add title, topic and language', previous.title && previous.topic && previous.language_code, 'session'],
+      ['Write your abstract', abstractCount >= 30 && abstractCount <= 250, 'session'],
+      ['Link your slides', previous.slides_link, 'session'],
+      ['Add your references', previous.refs?.length, 'session'],
+      ['Submit for review', submission, 'session'],
+      ['Technical rehearsal with the IT team', production.rehearsed_at, 'stream'],
+      ['Video recorded by the IT team', production.recorded_at, 'stream']
+    ]
+    const name = profile?.display_name || speaker?.display_name || user.name
+    const photo = profile?.photo_key ? '/speaker/photo/badge?v=' + profile.id : ''
+    const stampDays = Array.from({ length:14 }, (_, i) => {
+      const date = new Date(Date.now() + 7*3600000 - (13-i)*86400000)
+      return { weekday: 'SMTWTFS'[date.getUTCDay()], date: date.getUTCDate() }
+    })
+    res.render('participant', { ...work, page, name, firstName: name.split(' ')[0], initials: initials(name),
+      photo, q: typeof req.query.q === 'string' ? req.query.q.slice(0,120) : '', chair: settings.chair, video, talk, rows, tabs, languages,
+      checks, stampDays, statusLabel, when, news, unread: news.filter(n => !n.read_at).length, letter: letter(req.query.lang === 'id'),
+      indonesian: req.query.lang === 'id', library, frameworks, outline, tips,
+      saved: ['1','draft','submit'].includes(req.query.saved) ? req.query.saved : null,
+      slidesTemplate: webLink(settings.slidesTemplate) ? settings.slidesTemplate : null,
+      nav: speakerNav.map(([key,label,icon]) => ({ key, label, icon, active: key === page, url: key === 'welcome' ? '/speaker' : '/speaker/' + key })) })
+  })
+  app.use('/speaker', (error, req, res, next) => {
+    if (!res.headersSent && req.method === 'POST') {
+      console.error('Speaker request failed', error.code || error.name)
+      return res.status(503).json({ message: 'Your changes could not be saved. Please try again.' })
+    }
+    next(error)
+  })
+}
+
+module.exports = { speakerRoutes }

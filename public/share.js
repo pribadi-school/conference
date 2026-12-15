@@ -58,7 +58,8 @@ function sharing() {
   const generate = one('.generate')
   const preview = one('.photo-preview')
   let fmt = 'story'
-  let photo = ''
+  let photo = panel.dataset.photo || ''
+  const speaker = panel.dataset.speaker === 'true'
   let revision = 0
   function reset() {
     revision++
@@ -97,9 +98,10 @@ function sharing() {
     generate.textContent = 'Creating…'
     await document.fonts.ready
     drawShare({ fmt, photo, name: panel.dataset.name, initials: panel.dataset.initials,
-      role:'PDSC 2027 · PARTICIPANT', label:"I'M ATTENDING" }, url => {
+      role: speaker ? 'PDSC 2027 · SPEAKER' : 'PDSC 2027 · PARTICIPANT',
+      label: speaker ? "I'M SPEAKING AT" : "I'M ATTENDING", accent: speaker ? "gold" : undefined }, url => {
       if (current !== revision) return
-      download.download = 'PDSC2027-attending-' + fmt + '.png'
+      download.download = (speaker ? 'PDSC2027-speaking-' : 'PDSC2027-attending-') + fmt + '.png'
       download.href = output.src = url
       output.hidden = download.hidden = false
       one('.card-placeholder').hidden = true
@@ -117,4 +119,4 @@ function sharing() {
     } catch { caption.select(); notify('The caption is selected. Use Copy to save it.') }
   }
 }
-sharing()
+if (document.querySelector('.share-layout')) sharing()
