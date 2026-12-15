@@ -1,12 +1,14 @@
 # PDSC 2027
 
-The app includes the public programme, registration and both the participant and speaker portals to the Express, Google OpenID Connect and MySQL foundation. The approved [plan](PLAN.md) links to the private local export. [Deployment](DEPLOY.md) covers cPanel and Google configuration.
+The conference app includes the public programme, registration, participant and speaker portals, and committee controls. The approved [plan](PLAN.md) links to the private local export. [Deployment](DEPLOY.md) covers cPanel and Google configuration.
 
 ## Current scope
 
 Guests can plan sessions on `/`. Their choices merge into the account on sign-in. The four keynotes are mandatory. A participant completes registration at `/participant/register` and lands on the welcome letter at `/participant`. Set `CHAIR_NAME` in the local environment for the signature. The programme supports day tabs, search and language filters. Share-card photos are processed in the browser.
 
-The public pages only read published speaker and session snapshots. Speakers edit their private profile and session from their portal. The committee dashboard reviews and publishes exact revisions, manages the programme and prepares event communications. A stream becomes available when the day has an 11-character YouTube video ID in `streams`. Registered participants redeem attendance codes on Watch Live and download their certificate once eligible. Speakers can download a certificate after their premiere is confirmed. Certificates carry a code and QR link for public verification. Daily challenges are scheduled for Milestone F.
+The public pages only read published speaker and session snapshots. Speakers edit their private profile and session from their portal. The committee dashboard reviews and publishes exact revisions, manages the programme and prepares event communications. A stream becomes available when the day has an 11-character YouTube video ID in `streams`. Registered participants redeem attendance codes on Watch Live and download their certificate once eligible. Speakers can download a certificate after their premiere is confirmed. Certificates carry a code and QR link for public verification.
+
+The Daily Challenge shares a check-in, a 6×6 Sudoku and two quiz questions between both portals. Progress follows the signed-in account. Each challenge opens at midnight WIB. Committee edits to the quiz bank apply to future days. The last challenge opens on 4 February 2027.
 
 ## Local setup
 
@@ -37,7 +39,7 @@ The speaker portal opens at `/speaker`. The allowlist entry needs a roster link 
 
 ## Tests
 
-- `npm test` runs configuration and signed-token checks offline. The integration suite is skipped unless `TEST_DB_NAME` is set.
+- `npm test` runs configuration, signed-token, Sudoku and streak checks without MySQL. Set the database variables below to enable the corresponding integration suites.
 - Create a disposable MySQL database ending in `_test` and grant the configured database user access to it. Run `TEST_DB_NAME=pdsc_a_test npm test` to exercise HTTP and session behaviour. The suite migrates, seeds and inserts synthetic test records into that database. Use a fresh test database for a clean run.
 - Google token tests use a local signing key and a simulated provider. Actual Google and Passenger checks are in the deployment guide.
 
@@ -46,3 +48,4 @@ The speaker portal opens at `/speaker`. The allowlist entry needs a roster link 
 - Set `TEST_COMMITTEE_DB_NAME` to a separate, clean MySQL database ending in `_test` for the committee integration tests.
 
 - Set `TEST_ATTENDANCE_DB_NAME` to a separate, clean MySQL database ending in `_test` to exercise attendance, certificate issuance, verification and queued delivery. The suite uses a test mail transport.
+- Set `TEST_DAILY_DB_NAME` to a separate, clean MySQL database ending in `_test` to test WIB rollover, concurrent requests from both portals, locked first answers and quiz-bank edits.

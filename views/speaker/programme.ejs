@@ -1,9 +1,10 @@
 <div class="letter-heading"><span class="cap letter-label">All 40 sessions</span><h1 class="h1">Programme</h1></div>
 <div class="programme-tabs" role="tablist" aria-label="Day">
-  <% for (const t of tabs) { %><button class="btn" type="button" role="tab" data-tab="<%= t.day %>" aria-selected="<%= t.day === 1 %>"><%= t.label %> · <%= t.weekday.slice(0,3) %></button><% } %>
+  <% for (const t of tabs) { %><button class="btn" type="button" role="tab" data-tab="<%= t.day %>" id="tab-<%= t.day %>" aria-controls="day-<%= t.day %>" tabindex="<%= t.day === 1 ? 0 : -1 %>" aria-selected="<%= t.day === 1 %>"><%= t.label %> · <%= t.weekday.slice(0,3) %></button><% } %>
 </div>
 <% for (const t of tabs) { %>
-  <ol class="programme-list card" data-panel="<%= t.day %>" <%= t.day === 1 ? '' : 'hidden' %>>
+  <div role="tabpanel" id="day-<%= t.day %>" aria-labelledby="tab-<%= t.day %>" data-panel="<%= t.day %>" <%= t.day === 1 ? '' : 'hidden' %>>
+  <ol class="programme-list card">
     <% if (!t.sessions.length) { %><li class="programme-row">The programme will be announced soon.</li><% } %>
     <% for (const row of t.sessions) { const mine = assigned.some(s => s.id === row.id); %>
       <li class="programme-row <%= mine ? 'mine' : '' %>" data-kind="<%= row.isKeynote ? 'keynote' : 'session' %>">
@@ -13,5 +14,6 @@
       </li>
     <% } %>
   </ol>
+  </div>
 <% } %>
 <p class="empty" role="status" hidden>No matching sessions. Try another search.</p>

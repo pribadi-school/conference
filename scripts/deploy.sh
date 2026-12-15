@@ -13,14 +13,24 @@ if [[ ! -f "$target/.env" ]]; then
   exit 1
 fi
 node -e 'const [major,minor]=process.versions.node.split(".").map(Number); if(major<20 || (major===20 && minor<19))process.exit(1)'
+if [[ -L "$target/node_modules" && ! -d "$target/node_modules" ]]; then
+  echo "Broken cPanel module link" >&2
+  exit 1
+fi
 cd "$source_dir"
 # npm can replace a cPanel node_modules symlink. Build dependencies separately.
 stage="$(mktemp -d "$target/tmp/deps.XXXXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
 cp package.json package-lock.json "$stage/"
 (cd "$stage" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
+cp -R src scripts migrations "$stage/"
+ln -s "$target/.env" "$stage/.env"
+(
+  cd "$stage"
+  node -e 'if (!require("./src/config").config().production) throw Error("Set NODE_ENV=production"); require("sharp")'
+  npm run migrate
+)
 if [[ -L "$target/node_modules" ]]; then
-  [[ -d "$target/node_modules" ]] || { echo "Broken cPanel module link" >&2; exit 1; }
   # The Node environment can also contain host-managed packages.
   rsync -a "$stage/node_modules/" "$target/node_modules/"
 else
@@ -34,6 +44,4 @@ for dir in src public views scripts data migrations; do
 done
 cp app.js package.json package-lock.json "$target/"
 cd "$target"
-node -e 'if (!require("./src/config").config().production) throw Error("Set NODE_ENV=production")'
-npm run migrate
 touch tmp/restart.txt

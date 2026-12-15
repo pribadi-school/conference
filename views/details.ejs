@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="<%= csrf %>">
   <title>Session · PDSC 2027</title>
-  <link rel="stylesheet" href="/assets/shared.css">
-  <link rel="stylesheet" href="/assets/main.css">
-  <script defer src="/assets/conference.js"></script>
+  <link rel="stylesheet" href="<%= asset('shared.css') %>">
+  <link rel="stylesheet" href="<%= asset('main.css') %>">
+  <script defer src="<%= asset('conference.js') %>" data-three="<%= asset('vendor/three.min.js') %>" data-scene="<%= asset('scene.js') %>"></script>
 </head>
 <body>
 <main class="standalone"><% } %>

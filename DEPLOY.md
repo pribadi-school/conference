@@ -29,12 +29,13 @@ Copy `.env.example` to `~/conference-app/.env` once, set permissions to 600 and 
 | `SESSION_SECRET` | An independent random secret from `openssl rand -hex 32`. Rotation signs out existing sessions. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google web client credentials |
 | `CHAIR_NAME` | Public signature for the participant welcome letter |
+| `DAILY_CHALLENGE_START` | Registration opening date in WIB as `YYYY-MM-DD`. The default is `2026-12-15`. The last challenge is on 4 February 2027. |
 | `ADMIN_EMAILS` | Comma-separated committee Google addresses for initial access |
-| `UPLOAD_DIR`, `MAIL_*` | Reserve an absolute private path outside the app and SMTP settings for later milestones. No participant photos are sent to the server. |
+| `UPLOAD_DIR`, `SPEAKER_GUIDE_DIR`, `SLIDES_TEMPLATE_URL`, `MAIL_*` | Private photo and guide directories, the approved slides link, and SMTP settings. See the portal sections below. |
 
 ## 3. Deploy and provision
 
-1. Back up the application and database. Use **Manage → Pull or Deploy → Update from Remote**, review the commit and choose **Deploy HEAD Commit**. The [deployment config](.cpanel.yml) runs [deploy.sh](scripts/deploy.sh). It mirrors only the six runtime directories, copies the entry file and package manifests, installs production packages, validates production configuration, runs migrations and touches `tmp/restart.txt`. Keep custom files outside the managed directories. The script preserves the host’s module symlink, `.env` and private uploads.
+1. Record the active commit and back up the application, database, and private uploads. Use **Manage → Pull or Deploy → Update from Remote**, review the commit and choose **Deploy HEAD Commit**. The [deployment config](.cpanel.yml) runs [deploy.sh](scripts/deploy.sh). It installs production packages in a temporary directory, checks the production configuration and Sharp there, then runs the migrations. Successful staging allows it to mirror the runtime files and touch `tmp/restart.txt`. The script preserves the host’s module symlink, `.env` and private uploads. Keep custom files outside the managed directories.
 2. Check the deploy log. Verify `https://conference.pribadidepok.sch.id/healthz` returns HTTP 200 and `{"status":"ok"}`. Check the root page, logo and fonts.
 3. Deployment never seeds automatically. In the activated environment, change to `~/conference-app`. For an approved private programme on a fresh database, run `npm run seed -- "$HOME/private/conference-data.json"` after placing the reviewed JSON there. Leave unconfirmed data off production.
 4. Have each listed admin authenticate through `/admin`. After the pending setup message, run `npm run set-admin-pin -- admin@example.org` with that person’s actual address. Enter and confirm a unique 6–12 digit PIN at the hidden prompts. The hash is tied to the Google account. Changing it invalidates previous unlocks. A database `admin` role also grants access to the PIN step.
@@ -53,7 +54,8 @@ cd /home/ACCOUNT/conference-app && /home/ACCOUNT/nodevenv/conference-app/VERSION
 - Test personal participant sign-in, an invited school speaker, an unlisted school speaker and a personal account trying to enter the speaker portal. Check rejection and sign-out.
 - Test admin sign-in, incorrect PIN, unlock, lock and PIN rotation. Confirm a refresh or Passenger restart preserves valid sessions. Inspect secure cookies and proxy configuration if a callback loses its session.
 - Confirm `.env`, the checkout, scripts and raw design files are unavailable over HTTP. HTTP request throttles are per Node process. For multiple Passenger processes, configure shared limits at the hosting layer before public traffic.
-- If a deploy fails, stop traffic while recovering. Files may have been copied before a later step failed. Review the cPanel log, restore the previous application backup and compatible database backup if necessary, then restart Passenger. Revert the faulty change in Git with a new commit before the next deployment. Avoid overwriting the live environment file or uploads.
+- If a deploy fails, pause traffic and check the cPanel log and current revision. A staging failure leaves the previous runtime files in place. Earlier migration statements can still have taken effect. Check `schema_migrations` and correct the cause before retrying.
+- If failure occurs during or after the runtime copy, restore the previous runtime and its matching production dependencies, keep the private environment and uploads in place, and restart Passenger. The rehearsal confirmed that Milestone E can run with the additive Daily Challenge tables still present. For other schema changes, check migration compatibility and use the matching database backup if required. If a database restore would discard writes made since the backup, preserve those records first. Verify `/healthz`, the home page, a stylesheet and sign-in before reopening traffic. Publish a revert commit in Git if the release itself needs to be withdrawn.
 
 ## Speaker portal
 
@@ -77,3 +79,15 @@ cd /home/ACCOUNT/conference-app && /home/ACCOUNT/nodevenv/conference-app/VERSION
 - The committee can issue up to 50 eligible certificates per batch, download existing certificates and queue a resend to the recipient's account email. If the recipient's account has an existing certificate, a new issue or resend preserves its original verification code.
 - With SMTP configured, run `npm run send:certificates` from the activated app environment under cPanel Cron every five minutes, or invoke `scripts/send-certificates.js` with the known absolute Node path. Check delivery status in **Admin → Certificates**. The worker retries failures and sends the original certificate. Use a test address for the first delivery.
 - Set `BASE_URL` to the public HTTPS origin before issuing certificates. Scan the sample issue's QR code and check `/verify` on the actual domain. The public verifier shows the recipient name, certificate type, event and issue date.
+
+## Daily Challenge
+
+- Migration `007_daily_challenge.sql` installs the approved 40 questions. **Admin → Quiz bank** lets the committee add, edit or deactivate questions, with at least two active questions required. Today’s questions, choices and explanations stay fixed in WIB.
+- Verify that two accounts see the same puzzle and quiz, and that an account with both roles sees the same stamps from either portal. Try a wrong quiz answer, then reload and confirm the explanation and saved first choice. Verify a successful Sudoku, a completed check-in and the quiz stamp after two correct choices. A stale form from the previous WIB date should redirect to the current challenge with a message.
+- Verify the displayed registration opening date before making the website public. The challenge closes at midnight WIB following 4 February. The 14-day history remains available.
+
+## Release verification
+
+The local release checks cover the Node and MySQL test suite, Chromium at 360 and 1440 px, keyboard day tabs, focus return, reduced motion, and an interrupted speaker profile submission. The cPanel rehearsal used a local runtime layout and a disposable MySQL database. It exercised the upgrade from Milestone E, an invalid database configuration, and rollback to the prior runtime.
+
+Live Passenger, Google OAuth, SMTP, and the approved stream and roster configuration require verification on the hosting account.

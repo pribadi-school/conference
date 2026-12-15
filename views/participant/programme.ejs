@@ -5,7 +5,7 @@
   </div>
 </div>
 <div role="tablist" aria-label="Day" class="programme-tabs">
-  <% for (const t of tabs) { %><button class="btn" role="tab" type="button" aria-selected="<%= t.day === 1 %>" data-tab="<%= t.day %>"><%= t.label %> · <%= t.weekday.slice(0,3) %></button><% } %>
+  <% for (const t of tabs) { %><button class="btn" role="tab" type="button" aria-selected="<%= t.day === 1 %>" data-tab="<%= t.day %>" id="tab-<%= t.day %>" aria-controls="day-<%= t.day %>" tabindex="<%= t.day === 1 ? 0 : -1 %>"><%= t.label %> · <%= t.weekday.slice(0,3) %></button><% } %>
 </div>
 <div class="filters">
   <span class="filter-title cap">Language</span>
@@ -13,7 +13,8 @@
 
 </div>
 <% for (const t of tabs) { %>
-<ol class="programme-list card sA" data-panel="<%= t.day %>" <%= t.day === 1 ? "" : "hidden" %>>
+<div role="tabpanel" id="day-<%= t.day %>" aria-labelledby="tab-<%= t.day %>" data-panel="<%= t.day %>" <%= t.day === 1 ? "" : "hidden" %>>
+<ol class="programme-list card sA">
   <% for (const r of t.sessions) { %>
     <li class="programme-row row" data-language="<%= r.lang || '' %>" data-kind="<%= r.isKeynote ? 'keynote' : 'session' %>">
       <span class="programme-time"><%= r.time %></span>
@@ -23,5 +24,6 @@
     </li>
   <% } %>
 </ol>
+</div>
 <% } %>
 <p class="empty" role="status" hidden>No matching sessions. Try another search or language.</p>

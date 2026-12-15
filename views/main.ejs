@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="<%= csrf %>">
   <title>Pribadi Depok School Conference 2027</title>
-  <link rel="stylesheet" href="/assets/shared.css">
-  <link rel="stylesheet" href="/assets/main.css">
-  <script defer src="/assets/conference.js"></script>
+  <link rel="stylesheet" href="<%= asset('shared.css') %>">
+  <link rel="stylesheet" href="<%= asset('main.css') %>">
+  <script defer src="<%= asset('conference.js') %>" data-three="<%= asset('vendor/three.min.js') %>" data-scene="<%= asset('scene.js') %>"></script>
 </head>
 <body>
 
@@ -40,12 +40,12 @@
       <a href="#faq">FAQ</a>
       <a class="sign-up btn" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : flags.registration_open === "1" ? "Register free" : "Participant sign-in" %></a>
     </nav>
-    <button class="nav-toggle burger" type="button" aria-label="Open menu" aria-expanded="false">
+    <button class="nav-toggle burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-mobile-nav">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
     </button>
   </div>
 
-    <nav hidden class="mobile-nav sA" aria-label="Mobile">
+    <nav id="site-mobile-nav" hidden class="mobile-nav sA" aria-label="Mobile">
       <% for (const l of sections.slice(1)) { %>
         <a href="<%= l.href %>" class="mobile-link"><%= l.label %></a>
       <% } %>
@@ -166,14 +166,15 @@
     <% if (flags.programme_public === '1') { %>
     <div role="tablist" aria-label="Conference day" class="day-tabs">
       <% for (const t of tabs) { %>
-        <button class="btn" role="tab" type="button" aria-selected="<%= t.day === 1 %>" data-tab="<%= t.day %>">
+        <button class="btn" role="tab" type="button" aria-selected="<%= t.day === 1 %>" data-tab="<%= t.day %>" id="tab-<%= t.day %>" aria-controls="day-<%= t.day %>" tabindex="<%= t.day === 1 ? 0 : -1 %>">
           <span class="day-label"><%= t.label %></span>
           <span class="day-date"><%= t.date %></span>
         </button>
       <% } %>
     </div>
     <% for (const t of tabs) { %>
-    <ol class="talks sA" data-panel="<%= t.day %>" <%= t.day === 1 ? "" : "hidden" %>>
+    <div role="tabpanel" id="day-<%= t.day %>" aria-labelledby="tab-<%= t.day %>" data-panel="<%= t.day %>" <%= t.day === 1 ? "" : "hidden" %>>
+    <ol class="talks sA">
       <% if (!t.sessions.length) { %><li class="slot">The programme will be announced soon.</li><% } %>
       <% for (const r of t.sessions.length ? schedule(t) : []) { %>
         <li class="slot row">
@@ -202,6 +203,7 @@
         </li>
       <% } %>
     </ol>
+    </div>
     <% } %>
     <% } else { %><p class="slot">The programme will be announced soon.</p><% } %>
   </div>

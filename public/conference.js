@@ -42,15 +42,16 @@ function reveal() {
 
 function decorate() {
   const canvas = one('#setCanvas')
-  if (reduced.matches || !canvas || navigator.connection?.saveData ||
+  if (document.hidden || reduced.matches || !canvas || matchMedia('(max-width: 600px)').matches || navigator.connection?.saveData ||
       navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2) return
   function script(src, ready) {
     const tag = document.createElement('script')
-    tag.src = '/assets/' + src
+    tag.src = src
     if (ready) tag.onload = ready
     document.head.appendChild(tag)
   }
-  script('vendor/three.min.js', () => script('scene.js'))
+  const assets = one('script[data-three]')?.dataset
+  if (assets) script(assets.three, () => script(assets.scene))
 }
 
 function splash() {
@@ -82,7 +83,7 @@ function navigation() {
   }
   toggle.onclick = () => show(menu.hidden)
   menu.onclick = () => show(false)
-  if (shade) shade.onclick = () => show(false)
+  if (shade) shade.onclick = () => { show(false); toggle.focus() }
   document.addEventListener('keydown', e => {
     if (!menu.hidden && e.key === 'Escape') { show(false); toggle.focus() }
   })
@@ -125,11 +126,6 @@ function programme() {
   if (!tabs.length) return
   const query = one('.query')
   const panels = all('[data-panel]')
-  panels.forEach(panel => {
-    panel.id = 'day-' + panel.dataset.panel
-    panel.setAttribute('aria-label', 'Day ' + panel.dataset.panel)
-  })
-  tabs.forEach(tab => tab.setAttribute('aria-controls', 'day-' + tab.dataset.tab))
   let language = 'All'
   let day = '1'
   function update(searchAll = false) {
@@ -208,6 +204,7 @@ function programme() {
   }
 
   const dialog = one('dialog')
+  let opener
   for (const trigger of all('[data-event]')) trigger.onclick = async () => {
     try {
       const response = await fetch('/programme/' + trigger.dataset.event + '?fragment=1')
@@ -215,6 +212,7 @@ function programme() {
       const markup = await response.text()
       if (dialog.open) return
       dialog.innerHTML = markup
+      opener = trigger
       dialog.showModal()
     } catch { notify('Unable to load speaker details. Please try again.') }
   }
@@ -224,6 +222,9 @@ function programme() {
       dialog.close()
     }
   }
+  dialog.addEventListener('close', () => {
+    if (opener?.isConnected && !opener.closest('[hidden]')) opener.focus()
+  })
 }
 
 for (const button of all('[data-video]')) {

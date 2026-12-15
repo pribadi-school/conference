@@ -17,8 +17,10 @@
         <%- include('daily-fields') %>
         <button class="challenge-btn btn">Check in today</button>
       </form>
+    <% } else if (daily.checked) { %>
+      <strong class="stamp-checked">Checked in today ✓</strong>
     <% } else { %>
-      <span class="challenge-desc"><strong><%= daily.checked ? 'Checked in today' : daily.ended ? 'The Daily Challenge has ended.' : 'Daily challenges open with registration.' %></strong></span>
+      <span class="challenge-desc"><strong><%= daily.ended ? 'The Daily Challenge has ended.' : 'Daily challenges open with registration.' %></strong></span>
     <% } %>
   </div>
   <ul class="stamp-history" aria-label="Stamps earned each day over the last 14 days, WIB">

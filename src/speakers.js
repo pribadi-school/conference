@@ -124,7 +124,7 @@ function speakerRoutes(app, pool, settings) {
       const hashes = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), ([,code]) =>
         "'sha256-" + createHash('sha256').update(code).digest('base64') + "'")
       res.set('Content-Security-Policy', `default-src 'self'; script-src 'self' ${hashes.join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`)
-      res.send(html)
+      res.send(html.replace(/<\/head>/i, '<link rel="stylesheet" href="' + req.app.locals.asset('guide.css') + '"></head>'))
     } catch (error) {
       if (error.code !== 'ENOENT') throw error
       res.status(503).render('speaker/error', { message: 'The speaker guide is being prepared.', back: '/speaker/resources' })

@@ -1,5 +1,6 @@
 const path = require('node:path')
 const crypto = require('node:crypto')
+const fs = require('node:fs')
 const { promisify } = require('node:util')
 const express = require('express')
 const session = require('express-session')
@@ -33,6 +34,16 @@ function limit(max) {
 
 function createApp(settings, pool, google = googleProvider(settings)) {
   const app = express()
+  const assetDir = path.join(__dirname, '../public')
+  const versions = new Map()
+  app.locals.asset = name => {
+    if (!settings.production) return '/assets/' + name
+    if (!versions.has(name)) {
+      const content = fs.readFileSync(path.join(assetDir,name))
+      versions.set(name,crypto.createHash('sha256').update(content).digest('hex').slice(0,16))
+    }
+    return '/assets/' + name + '?v=' + versions.get(name)
+  }
   app.set('views', path.join(__dirname, '../views'))
   app.set('view engine', 'ejs')
   app.set('trust proxy', settings.trustProxy)
@@ -46,7 +57,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
     } },
     strictTransportSecurity: settings.secure
   }))
-  app.use('/assets', express.static(path.join(__dirname, '../public'), { maxAge: '1d', index: false }))
+  app.use('/assets', express.static(assetDir, { maxAge: settings.production ? '1d' : 0, index: false }))
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store')
     res.locals = { ...res.locals, user: null, csrf: '', enabled: Boolean(settings.clientId) }

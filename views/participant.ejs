@@ -7,14 +7,14 @@
   <meta name="csrf-token" content="<%= csrf %>">
   <% const speakerPortal = typeof profile !== 'undefined'; const adminPortal = typeof committee !== 'undefined'; const area = adminPortal ? 'Master control' : speakerPortal ? 'Speaker portal' : 'Participant'; const root = adminPortal ? '/admin' : speakerPortal ? '/speaker' : '/participant'; %>
   <title><%= area %> · PDSC 2027</title>
-  <link rel="stylesheet" href="/assets/shared.css">
-  <link rel="stylesheet" href="/assets/portal.css">
-  <link rel="stylesheet" href="/assets/certificate.css">
-  <script defer src="/assets/conference.js"></script>
-  <% if (adminPortal) { %><link rel="stylesheet" href="/assets/speaker.css"><link rel="stylesheet" href="/assets/admin.css"><script defer src="/assets/admin.js"></script><% } %>
-  <% if (speakerPortal) { %><link rel="stylesheet" href="/assets/speaker.css"><% if (page === 'profile') { %><script defer src="/assets/share.js"></script><% } %>
-  <% if (page === 'profile' || page === 'session') { %><script defer src="/assets/speaker-generators.js"></script><% } %>
-  <script defer src="/assets/speaker.js"></script><% } %>
+  <link rel="stylesheet" href="<%= asset('shared.css') %>">
+  <link rel="stylesheet" href="<%= asset('portal.css') %>">
+  <link rel="stylesheet" href="<%= asset('certificate.css') %>">
+  <script defer src="<%= asset('conference.js') %>" data-three="<%= asset('vendor/three.min.js') %>" data-scene="<%= asset('scene.js') %>"></script>
+  <% if (adminPortal) { %><link rel="stylesheet" href="<%= asset('speaker.css') %>"><link rel="stylesheet" href="<%= asset('admin.css') %>"><script defer src="<%= asset('admin.js') %>"></script><% } %>
+  <% if (speakerPortal) { %><link rel="stylesheet" href="<%= asset('speaker.css') %>"><% if (page === 'profile') { %><script defer src="<%= asset('share.js') %>"></script><% } %>
+  <% if (page === 'profile' || page === 'session') { %><script defer src="<%= asset('speaker-generators.js') %>"></script><% } %>
+  <script defer src="<%= asset('speaker.js') %>"></script><% } %>
 </head>
 <body>
 
@@ -41,10 +41,10 @@
   <div class="content-column maincol">
     <div class="mobile-bar mbar">
       <a href="/" class="mobile-brand"><img src="/assets/logo/pdsc-h-white.png" alt="Pribadi Depok School Conference 2027" class="mobile-logo"></a>
-      <button type="button" aria-label="Open menu" aria-expanded="false" class="mobile-toggle">
+      <button type="button" aria-label="Open menu" aria-expanded="false" aria-controls="portal-mobile-nav" class="mobile-toggle">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
 
-        <nav aria-label="<%= area %> menu" hidden class="mobile-nav">
+        <nav id="portal-mobile-nav" aria-label="<%= area %> menu" hidden class="mobile-nav">
           <% for (const n of nav) { %><a  aria-current="<%= n.active ? "page" : "false" %>" href="<%= n.url %>"><%= n.label %><% if (unread && n.key === "announcements") { %><span class="badge-count"><%= unread %></span><% } %></a><% } %>
         </nav>
     </div>

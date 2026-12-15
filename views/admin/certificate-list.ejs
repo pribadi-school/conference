@@ -6,7 +6,7 @@
     </form>
   </div>
   <% if (!items.length) { %><p>No <%= kind==='speaker'?'signed-in speakers':'registered participants' %> to display.</p><% } else { %>
-  <div class="table-scroll"><table class="committee-table"><thead><tr><th>Recipient</th><th><%= kind==='speaker'?'Premiere':'Day 1–4 attended' %></th><th>Status</th><th>Actions</th></tr></thead><tbody>
+  <div class="table-scroll" role="region" aria-label="<%= label %> certificate results" tabindex="0"><table class="committee-table"><thead><tr><th>Recipient</th><th><%= kind==='speaker'?'Premiere':'Day 1–4 attended' %></th><th>Status</th><th>Actions</th></tr></thead><tbody>
     <% for (const item of items) { const mail=delivery.get(item.certificate_id); %>
       <tr>
         <td><strong><%= item.name %></strong><small><%= item.email %></small></td>

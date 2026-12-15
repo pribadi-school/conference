@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="/assets/logo/pdsc-icon.png">
-  <link rel="stylesheet" href="/assets/shared.css">
-  <link rel="stylesheet" href="/assets/portal.css">
-  <link rel="stylesheet" href="/assets/speaker.css">
-  <link rel="stylesheet" href="/assets/admin.css">
+  <link rel="stylesheet" href="<%= asset('shared.css') %>">
+  <link rel="stylesheet" href="<%= asset('portal.css') %>">
+  <link rel="stylesheet" href="<%= asset('speaker.css') %>">
+  <link rel="stylesheet" href="<%= asset('admin.css') %>">
   <title>Master control · PDSC 2027</title>
-  <script defer src="/assets/conference.js"></script>
+  <script defer src="<%= asset('conference.js') %>" data-three="<%= asset('vendor/three.min.js') %>" data-scene="<%= asset('scene.js') %>"></script>
 </head>
 <body>
 <div class="frame">
