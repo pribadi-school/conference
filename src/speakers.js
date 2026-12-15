@@ -7,6 +7,8 @@ const { audit } = require('./accounts')
 const { programme, summary, initials, languages } = require('./programme')
 const { EditError, words, webLink, profileInput, roster, currentProfile, checkRevision, saveSession } = require('./speaker-content')
 const { photoRoot, newPhoto, maxSize, keyPattern } = require('./speaker-photos')
+const { speakerCertificate } = require('./certificates')
+const { downloadCertificate } = require('./certificate-pdf')
 const { resources } = require('./conference-settings')
 const { speakerNav, letter, frameworks, outline, tips } = require('./speaker-copy')
 
@@ -138,6 +140,12 @@ function speakerRoutes(app, pool, settings) {
       error => { if (error && !res.headersSent) res.sendStatus(404) })
   })
 
+  app.get('/speaker/certificate.pdf',async(req,res)=>{
+    const certificate = await speakerCertificate(pool,settings,res.locals.user.id)
+    if (!certificate) return res.redirect(303,'/speaker/certificate')
+    await downloadCertificate(res,certificate)
+  })
+
   app.get(['/speaker', '/speaker/:page'], async (req, res, next) => {
     const page = req.params.page || 'welcome'
     if (!speakerNav.some(item => item[0] === page)) return res.sendStatus(404)
@@ -182,7 +190,8 @@ function speakerRoutes(app, pool, settings) {
       const date = new Date(Date.now() + 7*3600000 - (13-i)*86400000)
       return { weekday: 'SMTWTFS'[date.getUTCDay()], date: date.getUTCDate() }
     })
-    res.render('participant', { ...work, page, name, firstName: name.split(' ')[0], initials: initials(name),
+    const certificate = page==='certificate' ? await speakerCertificate(pool,settings,user.id) : null
+    res.render('participant', { ...work, certificate, page, name, firstName: name.split(' ')[0], initials: initials(name),
       photo, q: typeof req.query.q === 'string' ? req.query.q.slice(0,120) : '', chair: settings.chair, video, talk, rows, tabs, languages,
       checks, stampDays, statusLabel, when, news, unread: news.filter(n => !n.read_at).length, letter: letter(req.query.lang === 'id'), profileReview,
       indonesian: req.query.lang === 'id', library: page==='resources' ? await resources(pool) : [], frameworks, outline, tips,

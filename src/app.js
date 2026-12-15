@@ -8,6 +8,7 @@ const { rateLimit } = require('express-rate-limit')
 const helmet = require('helmet')
 const bcrypt = require('bcryptjs')
 const { googleProvider, identity } = require('./google')
+const { publicVerification } = require('./certificate-routes')
 const { committeeRoutes } = require('./committee')
 const { speakerRoutes } = require('./speakers')
 const { participantRoutes } = require('./participants')
@@ -53,7 +54,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   app.get('/healthz', async (req, res) => {
     try {
       await pool.query('SELECT session_id FROM web_sessions LIMIT 0')
-      await pool.query('SELECT setting_key FROM conference_settings LIMIT 0')
+      await pool.query('SELECT verify_code FROM certificates LIMIT 0')
       res.json({ status: 'ok' })
     } catch { res.status(503).json({ status: 'unavailable' }) }
   })
@@ -91,6 +92,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
     next()
   })
 
+  publicVerification(app, pool)
   participantRoutes(app, pool, settings, sessionOp)
   function signIn(res, portal) {
     return res.render('page', { screen: 'login', portal, start: starts[portal] })

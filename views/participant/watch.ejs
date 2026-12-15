@@ -13,12 +13,19 @@
   <% } %>
 </div>
 <div id="player"></div>
-<section class="attendance card rv">
+<form method="post" action="/participant/attendance" class="attendance card rv" data-attendance>
+  <input type="hidden" name="csrf" value="<%= csrf %>">
   <div class="attendance-head"><strong class="attendance-title">Confirm attendance</strong><span class="attendance-description">The code appears on screen during each session.</span></div>
   <div class="attendance-fields">
-    <label class="attendance-session lbl">Session<select class="fld" disabled><% for (const o of rows) { %><option value="<%= o.id %>">Day <%= o.day %> · <%= o.meta %></option><% } %></select></label>
-    <label class="attendance-input lbl">Attendance code<input class="attendance-code fld" disabled placeholder="INSPIRE-07" autocomplete="off"></label>
-    <button class="confirm btn" type="button" disabled>Confirm</button>
+    <label class="attendance-session lbl">Session<select class="fld" name="session" required <%= codesEnabled ? '' : 'disabled' %>>
+      <option value="">Choose a session</option>
+      <% for (const o of rows) { %><option value="<%= o.id %>" <%= o.id===selectedSession?'selected':'' %>>
+        Day <%= o.day %> · <%= o.time %> · <%= o.meta %><%= o.attended ? ' ✓' : '' %></option><% } %>
+    </select></label>
+    <label class="attendance-input lbl">Attendance code<input class="attendance-code fld" name="code" placeholder="10-character code" maxlength="10" autocomplete="off" spellcheck="false" autocapitalize="characters" required <%= codesEnabled ? '' : 'disabled' %>></label>
+    <button class="confirm btn" type="submit" <%= codesEnabled ? '' : 'disabled' %>>Confirm</button>
   </div>
-  <p class="attendance-description">Code entry will open during the broadcast.</p>
-</section>
+  <p role="status" class="attendance-result <%= attendanceResult ? attendanceResult.status===200?'accepted':'denied' : '' %>" <%= attendanceResult ? '' : 'hidden' %>><%= attendanceResult?.message || '' %></p>
+  <% if (!codesEnabled) { %><p class="attendance-description">Attendance code entry is currently paused.</p><% } %>
+  <a href="/participant/certificate" class="attendance-certificate" <%= attendanceResult?.eligible ? '' : 'hidden' %>>View your certificate →</a>
+</form>

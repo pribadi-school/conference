@@ -1,4 +1,5 @@
 const { randomBytes, createHash, createCipheriv, createDecipheriv } = require('node:crypto')
+const { codeHash } = require('./attendance')
 const { EditError, webLink } = require('./speaker-content')
 const { library } = require('./speaker-copy')
 
@@ -89,6 +90,9 @@ async function productionEdit(db,id,body) {
   await db.execute(`INSERT INTO production_status (session_id,rehearsal_at,rehearsed_at,recording_at,recorded_at,edited_at,aired_at)
     VALUES (?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE rehearsal_at=?,rehearsed_at=?,recording_at=?,recorded_at=?,edited_at=?,aired_at=?`,
   [id,...values,...values])
+  if (stage===3) await db.execute(`INSERT INTO speaker_premieres (speaker_id,session_id,aired_at)
+    SELECT speaker_id,session_id,? FROM session_speakers WHERE session_id=?
+    ON DUPLICATE KEY UPDATE speaker_premieres.aired_at=speaker_premieres.aired_at`,[values[5],id])
 }
 
 const key = secret => createHash('sha256').update('PDSC attendance code storage\0'+secret).digest()
@@ -118,7 +122,7 @@ async function configureCode(db,id,body,secret) {
   const closes = wib(body.closes)
   if (!opens || !closes || closes<=opens || closes<=new Date()) throw new EditError('Enter an opening time and a later closing time in WIB.')
   const code = randomBytes(5).toString('hex').toUpperCase()
-  const values = [createHash('sha256').update(code).digest('hex'),lockCode(secret,code),opens,closes]
+  const values = [codeHash(code),lockCode(secret,code),opens,closes]
   await db.execute(`INSERT INTO session_codes (session_id,code_hash,secret_box,opens_at,closes_at)
     VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE code_hash=?,secret_box=?,opens_at=?,closes_at=?,closed_at=NULL`,[id,...values,...values])
 }

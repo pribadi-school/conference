@@ -1,0 +1,32 @@
+.verification-page { margin:0;min-height:100svh;background:radial-gradient(900px 600px at 70% 15%,#0d3a7a,#06112a 70%);color:#e6edf8 }
+.verification { box-sizing:border-box;width:min(640px,100%);margin:auto;padding:44px 20px 78px;display:grid;gap:22px }
+.verification-brand img { width:250px;max-width:100%;height:auto;display:block }
+.verification-card { background:#fff;color:#06112a;padding:clamp(21px,5vw,38px);border-radius:24px;box-shadow:0 30px 60px #06112a70 }
+.verification-kicker { text-transform:uppercase;letter-spacing:.12em;color:#0563ae;font-weight:700;font-size:12px }
+.verification-card h1 { margin:8px 0 14px;font:800 clamp(26px,6vw,34px)/1.15 'Plus Jakarta Sans',sans-serif }
+.verification-card p { line-height:1.55;color:#475b7b }
+.verify-note { padding:12px 14px;border-radius:12px;font-weight:700 }
+.verify-note.valid { background:#e5f5ee;color:#137245 }
+.verify-note.invalid { background:#fcebf0;color:#a30d2d }
+.verification-card dl { margin:0 0 22px }
+.verification-card dl div { display:grid;grid-template-columns:102px 1fr;gap:8px;padding:12px 0;border-bottom:1px solid #e1eaf6 }
+.verification-card dt { color:#475b7b;font-size:13px;font-weight:700 }
+.verification-card dd { margin:0;font-size:14px;font-weight:600 }
+.verification-card dd span { color:#475b7b;font-size:13px;font-weight:400 }
+.verification-card label { display:block;font-size:13px;font-weight:700;margin-bottom:6px }
+.verify-controls { display:flex;flex-wrap:wrap;gap:8px }
+.verify-controls :is(input,button) { box-sizing:border-box;min-height:46px;border-radius:12px;padding:8px 12px;border:1px solid #c6d6ec }
+.verify-controls input { width:100%;min-width:0;flex:1 1 230px;font:600 14px Inter,sans-serif }
+.verify-controls button { background:#0563ae;color:white;font-weight:700;border-color:#0563ae }
+.verification a { color:#9fd0ff }
+.verification :focus-visible { outline:3px solid #2f8cff;outline-offset:3px }
+.certificate-actions { padding:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px }
+.certificate-actions span { display:block;font-size:13px;color:#475b7b;margin-top:6px }
+.certificate-actions code { overflow-wrap:anywhere }
+.certificate-links { display:flex;flex-wrap:wrap;gap:8px }
+.certificate-links a { display:inline-flex;align-items:center;padding:0 14px;min-height:44px;border:1px solid #d4deed;border-radius:12px;font-size:14px;font-weight:700 }
+.certificate-links .certificate-download { background:#0563ae;color:white;border-color:#0563ae }
+.attendance-result { margin:0;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700 }
+.attendance-result.accepted { background:#e5f5ee;color:#137245 }
+.attendance-result.denied { background:#fcebf0;color:#a30d2d }
+.attendance-fields select { max-width:100% }

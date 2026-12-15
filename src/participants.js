@@ -1,5 +1,8 @@
 const { randomBytes } = require('node:crypto')
 const path = require('node:path')
+const { redeem,windowOpen } = require('./attendance')
+const { attendanceDays,eligibility,participantCertificate,certificateFor } = require('./certificates')
+const { downloadCertificate } = require('./certificate-pdf')
 const { conferenceSettings } = require('./conference-settings')
 const { programme, summary, schedule, savePick, initials, languages } = require('./programme')
 const { navItems, steps, stats, faqs } = require('./copy')
@@ -117,6 +120,21 @@ function participantRoutes(app, pool, settings, sessionOp) {
     res.redirect(303, '/participant')
   })
 
+  app.post('/participant/attendance',async (req,res)=>{
+    const result = await redeem(pool,settings,account(res),req.body)
+    if (result.retry) res.set('Retry-After',String(result.retry))
+    if (req.headers.accept?.includes('application/json')) return res.status(result.status).json(result)
+    req.session.attendanceResult = result
+    await sessionOp(req,'save')
+    res.redirect(303,'/participant/watch')
+  })
+
+  app.get('/participant/certificate.pdf',async (req,res)=>{
+    const certificate = await participantCertificate(pool,settings,account(res))
+    if (!certificate) return res.redirect(303,'/participant/certificate')
+    await downloadCertificate(res,certificate)
+  })
+
   app.post('/announcements/:id/read', async (req, res) => {
     if (!account(res)) return res.sendStatus(401)
     if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400)
@@ -143,16 +161,35 @@ function participantRoutes(app, pool, settings, sessionOp) {
       url: key === 'welcome' ? '/participant' : '/participant/' + key, active: key === page }))
     const rows = await rowsFor(req, res)
     const plan = summary(rows)
+    const progress = eligibility(await attendanceDays(pool,uid))
+    for (const [i,ring] of plan.dayRings.entries()) {
+      const { count,keynote } = progress.days[i]
+      ring.v = Math.min(count,5)+'/5'
+      ring.off = 163.4*(1-Math.min(count,5)/5)
+      ring.color = count>=5 && keynote ? '#22A06B' : '#2F8CFF'
+      ring.note = keynote ? 'Keynote attended' : 'Keynote needed'
+      ring.aria = ring.label+', '+count+' of 5 sessions attended'
+    }
+    const certificate = page==='certificate' ? await participantCertificate(pool,settings,uid) :
+      page==='dashboard' ? await certificateFor(pool,uid,'participant') : null
     const optionalCount = rows.filter(r => !r.isKeynote && r.picked).length
-    const totalAtt = plan.totalAtt
+    const totalAtt = progress.total
     const kpis = [
         { l: 'In your plan', n: plan.planCount, note: (plan.planCount - optionalCount) + ' keynotes + ' + optionalCount + ' sessions', spark: 'M4 46 C24 40 30 20 50 26 S80 44 98 30 S128 10 146 14' },
         { l: 'Attended', n: String(totalAtt), note: 'Confirmed with codes', spark: 'M4 40 C20 44 34 30 52 34 S84 16 100 22 S130 34 146 18' },
-        { l: 'Days complete', n: plan.tabs.filter(t => t.complete).length + '/4', note: '5 sessions a day', spark: 'M4 44 C26 44 30 34 52 34 S76 22 98 22 S124 12 146 10' },
-        { l: 'Certificate', n: totalAtt + '/20', note: 'Confirmed sessions', spark: 'M4 30 C22 18 36 40 54 30 S86 12 104 26 S132 38 146 22' }
+        { l: 'Days complete', n: progress.completeDays + '/4', note: '5 sessions a day', spark: 'M4 44 C26 44 30 34 52 34 S76 22 98 22 S124 12 146 10' },
+        { l: 'Certificate', n: totalAtt + '/20', note: certificate ? 'Ready to download' : 'Confirmed sessions', spark: 'M4 30 C22 18 36 40 54 30 S86 12 104 26 S132 38 146 22' }
       ]
     const streams = []
+    let attendanceResult, codesEnabled, selectedSession
     if (page === 'watch') {
+      codesEnabled=(await conferenceSettings(pool)).codes_enabled==='1'
+      attendanceResult=req.session.attendanceResult
+      if (attendanceResult) delete req.session.attendanceResult
+      const [windows]=await pool.query('SELECT session_id,opens_at,closes_at,closed_at FROM session_codes')
+      const [[{now}]]=await pool.query('SELECT UTC_TIMESTAMP() AS now')
+      const active = windows.filter(item=>windowOpen(item,now)).map(item=>item.session_id)
+      selectedSession = attendanceResult?.sessionId || rows.find(row=>active.includes(row.id) && !row.attended)?.id
       const [links] = await pool.query('SELECT day_id,youtube_id FROM streams')
       for (const t of plan.tabs) {
         const video = links.find(s => s.day_id === t.day)?.youtube_id
@@ -169,7 +206,7 @@ function participantRoutes(app, pool, settings, sessionOp) {
     }
     const name = profile.name
     res.render('participant', { page, nav, name, firstName: name.split(' ')[0], initials: initials(name),
-      stampDays, kpis, chair: settings.chair, news, unread, ...plan, streams, rows, languages,
+      stampDays, kpis, chair: settings.chair, news, unread, ...plan, totalAtt, streams, rows, languages, certificate, attendanceResult, codesEnabled, selectedSession,
       q: typeof req.query.q === 'string' ? req.query.q.slice(0, 120) : '' })
   })
 }

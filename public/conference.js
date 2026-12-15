@@ -249,3 +249,37 @@ programme()
 reveal()
 if (window.requestIdleCallback) requestIdleCallback(decorate, { timeout:1200 })
 else setTimeout(decorate, 200)
+
+const attendanceForm = one('[data-attendance]')
+if (attendanceForm) attendanceForm.onsubmit = async event => {
+  event.preventDefault()
+  const button = attendanceForm.querySelector('[type=submit]')
+  const output = attendanceForm.querySelector('[role=status]')
+  const session = attendanceForm.elements.session
+  if (button.disabled) return
+  button.disabled=true
+  button.textContent='Checking…'
+  try {
+    const response=await fetch(attendanceForm.action,{
+      method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams(new FormData(attendanceForm))
+    })
+    const result=response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : null
+    output.textContent=result?.message || 'Sign in again before confirming attendance.'
+    output.classList.toggle('accepted',response.ok)
+    output.classList.toggle('denied',!response.ok)
+    if(response.ok){
+      attendanceForm.elements.code.value=''
+      const option=Array.from(session.options).find(item=>Number(item.value)===result.sessionId)
+      if(option && !option.textContent.trim().endsWith('✓')) option.textContent=option.textContent.trim()+' ✓'
+      if(result.eligible) attendanceForm.querySelector('.attendance-certificate').hidden=false
+    }
+  } catch {
+    output.textContent='Could not confirm attendance. Check your connection and try again.'
+    output.classList.remove('accepted')
+    output.classList.add('denied')
+  } finally {
+    output.hidden=false
+    button.disabled=false
+    button.textContent='Confirm'
+  }
+}

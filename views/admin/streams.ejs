@@ -9,7 +9,7 @@
   </div>
 </form>
 <section class="editor card rv">
-  <h2>Attendance codes</h2><p>Prepare codes and their validity windows in WIB. Participant code redemption starts in Milestone E.</p>
+  <h2>Attendance codes</h2><p>Generate one code per session and set its validity window in WIB. Show the code during the broadcast.</p>
   <% for (const row of rows) {
     const code=codes.find(item=>item.session_id===row.id)
     const status=code?(code.closed_at||code.closes_at<=new Date()?'Closed':code.opens_at>new Date()?'Scheduled':'Window open'):'Not generated'

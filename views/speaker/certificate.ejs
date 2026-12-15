@@ -1,12 +1,2 @@
 <div class="cert-head"><span class="cap cert-label">Issued after your session premieres</span><h1 class="h1">Speaker certificate</h1></div>
-<div class="preview rv"><div class="cert-blur" aria-hidden="true">
-  <div class="certificate">
-    <img class="cert-logo" src="/assets/logo/pdsc-h-colorT.png" alt="">
-    <span class="cert-type cap">Certificate of Appreciation</span><span class="cert-to">This certificate is presented to</span>
-    <span class="cert-name"><%= name %></span><span class="cert-details">as a speaker at the Pribadi Depok School Conference 2027, held online on 1–4 February 2027.</span>
-    <div class="signatures"><span class="sig-left">[Signatory 1]</span><span class="sig-right">[Signatory 2]</span></div>
-  </div>
-</div><div class="lock">
-  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-  <strong class="lock-note"><%= production.aired_at ? 'Certificate pending issuance' : 'Available after your session has aired' %></strong>
-</div></div>
+<%- include('../certificate/preview',{speakerCertificate:true,lockNote:'Available after the committee confirms your session has aired'}) %>

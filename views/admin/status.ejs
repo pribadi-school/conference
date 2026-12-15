@@ -1,1 +1,1 @@
-<span class="pill <%= ['Published','Approved','Eligible'].includes(status) ? 'complete' : status==='Changes requested' ? 'gold' : status==='Not started' ? 'muted' : '' %>"><%= status %></span>
+<span class="pill <%= ['Published','Approved','Eligible','Issued'].includes(status) ? 'complete' : status==='Changes requested' ? 'gold' : status==='Not started' ? 'muted' : '' %>"><%= status %></span>

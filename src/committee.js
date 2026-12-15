@@ -1,3 +1,5 @@
+const { participantCertificate,speakerCertificate,speakerCandidates,enqueueCertificate } = require('./certificates')
+const { downloadCertificate } = require('./certificate-pdf')
 const { transaction } = require('./db')
 const { audit } = require('./accounts')
 const { EditError } = require('./speaker-content')
@@ -120,6 +122,39 @@ function committeeRoutes(app,pool,settings) {
     signatory_one:text(body,'signatory_one',180),signatory_two:text(body,'signatory_two',180)
   })))
 
+  app.post('/admin/certificates/issue/:kind',async(req,res,next)=>{
+    const kind=req.params.kind
+    if (!['participant','speaker'].includes(kind)) return res.sendStatus(404)
+    try {
+      const target = req.body.user ? integer(req.body.user) : null
+      const candidates = kind==='participant' ? await participants(pool) : await speakerCandidates(pool)
+      const eligible = candidates.filter(item=>item.eligible && !item.certificate_id && (!target || item.user_id===target))
+      if (target && !eligible.length) throw new EditError('This recipient is ineligible or already has a certificate.',409)
+      let count=0
+      for(const item of eligible.slice(0,50)){
+        const method=kind==='participant'?participantCertificate:speakerCertificate
+        if(await method(pool,settings,item.user_id)) count++
+      }
+      await audit(pool,res.locals.user.id,'committee.certificate.issue.'+kind)
+      res.redirect(303,'/admin/certificates?issued='+count)
+    } catch(failure){ if(failure instanceof EditError) return error(res,failure,'/admin/certificates');next(failure) }
+  })
+
+  app.get('/admin/certificates/:id/pdf',async(req,res)=>{
+    if (!/^\d{1,10}$/.test(req.params.id)) return res.sendStatus(404)
+    const [[certificate]]=await pool.execute('SELECT * FROM certificates WHERE id=?',[req.params.id])
+    if (!certificate) return res.sendStatus(404)
+    await downloadCertificate(res,certificate)
+  })
+
+  app.post('/admin/certificates/:id/resend',async(req,res,next)=>{
+    try{
+      if(!settings.mail?.host || !settings.mail?.from) throw new EditError('Set up SMTP before sending certificates.',503)
+      await enqueueCertificate(pool,integer(req.params.id),res.locals.user.id)
+      res.redirect(303,'/admin/certificates?queued=1')
+    } catch(failure){ if(failure instanceof EditError) return error(res,failure,'/admin/certificates');next(failure) }
+  })
+
   app.get('/admin/participants.csv',async(req,res)=>{
     const q=typeof req.query.q==='string'?req.query.q.trim().toLowerCase().slice(0,120):''
     res.attachment('pdsc2027-participants.csv').type('text/csv').send(participantCsv(await participants(pool,q)))
@@ -172,6 +207,15 @@ function committeeRoutes(app,pool,settings) {
       locals.mailEnabled=Boolean(settings.mail?.host && settings.mail?.from)
     }
     if (page==='participants'||page==='certificates') locals.people=await participants(pool,q.toLowerCase())
+    if(page==='certificates'){
+      locals.speakers=await speakerCandidates(pool)
+      locals.issued=/^\d{1,2}$/.test(req.query.issued||'')?Number(req.query.issued):null
+      locals.queued=req.query.queued==='1'
+      locals.mailEnabled=Boolean(settings.mail?.host && settings.mail?.from)
+      const [delivery]=await pool.query(`SELECT m.* FROM certificate_mail m
+        JOIN (SELECT certificate_id,MAX(id) AS id FROM certificate_mail GROUP BY certificate_id) recent ON recent.id=m.id`)
+      locals.delivery=new Map(delivery.map(item=>[item.certificate_id,item]))
+    }
     if (page==='resources') Object.assign(locals,{library:await resources(pool),resourceVersion})
     screen(res,page,locals)
   })

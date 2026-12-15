@@ -5,7 +5,7 @@
     ['registration_open','Registration open','Allow new participants to complete registration.'],
     ['show_keynotes','Show keynote cards','Show keynote speakers and keynote slots on the public website.'],
     ['show_titles','Show published titles','Display approved, published session details on the public website.'],
-    ['codes_enabled','Enable attendance code redemption','Sets the public redemption setting for Milestone E.']
+    ['codes_enabled','Enable attendance code redemption','Allow registered participants to confirm attendance during open code windows.']
   ]) { %>
     <label class="setting-row"><span><strong><%= label %></strong><small><%= copy %></small></span>
       <input type="checkbox" role="switch" name="<%= key %>" value="1" <%= flags[key]==='1'?'checked':'' %>>

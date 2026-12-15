@@ -1,27 +1,26 @@
+const { attendanceDays,eligibility } = require('./certificates')
 const statuses = [
   ['Approved','#22a06b'],['Published','#168354'],['Awaiting review','#0563ae'],
   ['Changes requested','#cf6917'],['Draft','#8a9ab8'],['Not started','#d4dfef']
 ]
 
 async function participants(db,q = '') {
-  const [people] = await db.execute(`SELECT p.user_id,p.certificate_name AS name,u.email,p.institution,p.occupation,p.city,
+  const [people] = await db.execute(`SELECT p.user_id,p.certificate_name AS name,u.email,p.institution,p.occupation,p.city,c.id AS certificate_id,c.issued_at,
       (SELECT COUNT(*) FROM plans WHERE user_id=u.id) AS picks
     FROM participant_profiles p JOIN users u ON u.id=p.user_id
+    LEFT JOIN certificates c ON c.user_id=p.user_id AND c.kind='participant'
     WHERE ?='' OR LOCATE(?,LOWER(CONCAT_WS(' ',p.certificate_name,u.email,p.institution,p.city)))>0
     ORDER BY p.certificate_name,u.id`,[q,q])
-  const [days] = await db.query(`SELECT a.user_id,slot.day_id AS day,COUNT(*) AS count,MAX(s.kind='keynote') AS keynote
-    FROM attendance a JOIN sessions s ON s.id=a.session_id JOIN programme_slots slot ON slot.id=s.slot_id
-    GROUP BY a.user_id,slot.day_id`)
+  const days = await attendanceDays(db)
   const [[{ keynotes }]] = await db.query("SELECT COUNT(*) AS keynotes FROM sessions WHERE kind='keynote' AND slot_id IS NOT NULL")
   const progress = new Map()
   for (const day of days) {
-    if (!progress.has(day.user_id)) progress.set(day.user_id,[0,0,0,0])
-    progress.get(day.user_id)[day.day-1] = day
+    if (!progress.has(day.user_id)) progress.set(day.user_id,[])
+    progress.get(day.user_id).push(day)
   }
   return people.map(person => {
-    const attendance = progress.get(person.user_id) || [0,0,0,0]
-    return { ...person, count:person.picks+keynotes, attendance,
-      eligible:attendance.every(day=>day.count>=5 && day.keynote) }
+    const { days:attendance,eligible } = eligibility(progress.get(person.user_id)||[])
+    return { ...person, count:person.picks+keynotes, attendance, eligible }
   })
 }
 
@@ -34,7 +33,7 @@ function csvCell(value) {
 function participantCsv(people) {
   const heading = ['Name','Email','Institution','Role','City','In plan','Day 1','Day 2','Day 3','Day 4','Certificate']
   return '\uFEFF' + [heading,...people.map(p=>[
-    p.name,p.email,p.institution,p.occupation,p.city,p.count,...p.attendance.map(day=>day.count || 0),p.eligible?'Eligible':'Pending'
+    p.name,p.email,p.institution,p.occupation,p.city,p.count,...p.attendance.map(day=>day.count || 0),p.certificate_id?'Issued':p.eligible?'Eligible':'Pending'
   ])].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'
 }
 

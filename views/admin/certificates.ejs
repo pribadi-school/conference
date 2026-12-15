@@ -1,12 +1,14 @@
 <h1 class="h1">Certificates</h1>
 <% if (saved) { %><p class="save-note" role="status">Signatories saved.</p><% } %>
+<% if (issued!==null) { %><p class="save-note" role="status"><%= issued %> <%= issued===1?'certificate issued':'certificates issued' %>. A batch can process up to 50 recipients.</p><% } %>
+<% if (queued) { %><p class="save-note" role="status">The existing certificate was queued for email delivery.</p><% } %>
 <div class="admin-charts">
   <form class="editor card rv" action="/admin/certificates" method="post">
     <%- include('token') %><h2>Rules and signatories</h2>
     <p>At least 5 sessions per day, including each keynote. 20 sessions total over four days.</p>
     <label class="lbl">Signatory 1<input class="fld" name="signatory_one" maxlength="180" value="<%= flags.signatory_one %>" placeholder="Name, title"></label>
     <label class="lbl">Signatory 2<input class="fld" name="signatory_two" maxlength="180" value="<%= flags.signatory_two %>" placeholder="Name, title"></label>
-    <div><button class="action blue btn">Save signatories</button></div><small>Certificate issuance and resending begin in Milestone E.</small>
+    <div><button class="action blue btn">Save signatories</button></div><small>New certificates use these signatories. Issued certificates keep their original details.</small>
   </form>
   <div class="certificate card rv"><img class="cert-logo" src="/assets/logo/pdsc-h-colorT.png" alt="Pribadi Depok School Conference 2027">
     <span class="cap cert-type">Certificate of Participation</span><span class="cert-to">This certificate is presented to</span>
@@ -15,4 +17,6 @@
     <div class="signatures"><span class="sig-left"><%= flags.signatory_one || '[Signatory 1]' %></span><span class="sig-right"><%= flags.signatory_two || '[Signatory 2]' %></span></div>
   </div>
 </div>
-<section class="editor card rv"><h2>Participant eligibility</h2><%- include('participant-table') %></section>
+<% if(!mailEnabled) { %><p class="editor card">Configure SMTP to resend issued certificates by email.</p><% } %>
+<%- include('certificate-list',{label:'Participant',kind:'participant',items:people}) %>
+<%- include('certificate-list',{label:'Speaker',kind:'speaker',items:speakers}) %>

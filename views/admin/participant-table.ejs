@@ -3,6 +3,6 @@
   <thead><tr><th>Name</th><th>Email</th><th>In plan</th><th>Day 1–4 attended</th><th>Certificate</th></tr></thead><tbody>
     <% for (const row of people) { %><tr><td><strong><%= row.name %></strong><small><%= row.institution %> · <%= row.city %></small></td>
       <td><%= row.email %></td><td><%= row.count %></td><td><%= row.attendance.map(item=>item.count||0).join(' · ') %></td>
-      <td><%- include('status',{status:row.eligible?'Eligible':'Pending'}) %></td></tr><% } %>
+      <td><%- include('status',{status:row.certificate_id?'Issued':row.eligible?'Eligible':'Pending'}) %></td></tr><% } %>
   </tbody></table></div>
 <% } %>

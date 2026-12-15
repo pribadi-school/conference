@@ -14,7 +14,8 @@
     "test": "node --test test/*.test.js",
     "cleanup": "node scripts/cleanup.js",
     "seed:demo": "node scripts/demo.js",
-    "send:announcements": "node scripts/send-announcements.js"
+    "send:announcements": "node scripts/send-announcements.js",
+    "send:certificates": "node scripts/send-certificates.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -29,6 +30,8 @@
     "mysql2": "^3.26.7",
     "nodemailer": "^10.6.7",
     "openid-client": "^6.9.1",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
