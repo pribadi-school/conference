@@ -1,0 +1,5 @@
+<nav class="programme-tabs admin-days" aria-label="Conference day">
+  <% for (const [index,label] of ['Mon','Tue','Wed','Thu'].entries()) { %>
+    <a class="action <%= day === index+1 ? 'blue' : '' %>" href="/admin/<%= page %>?day=<%= index+1 %>" aria-current="<%= day===index+1 ? 'page' : 'false' %>">Day <%= index+1 %> · <%= label %></a>
+  <% } %>
+</nav>

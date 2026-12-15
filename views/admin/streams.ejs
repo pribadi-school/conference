@@ -1,0 +1,31 @@
+<div class="letter-heading"><span class="cap letter-label">One YouTube Live broadcast per day</span><h1 class="h1">Stream and attendance codes</h1></div>
+<% if (saved) { %><p class="save-note" role="status">Stream or code settings saved.</p><% } %>
+<%- include('day-tabs') %>
+<form class="editor card rv" action="/admin/streams" method="post">
+  <%- include('token') %><input type="hidden" name="day" value="<%= day %>">
+  <div class="field-actions">
+    <label class="lbl grow">YouTube Live link · Day <%= day %><input type="url" class="fld" name="youtube" placeholder="https://youtube.com/live/…" value="<%= stream?'https://www.youtube.com/watch?v='+stream.youtube_id:'' %>"></label>
+    <button class="action blue btn">Save stream link</button>
+  </div>
+</form>
+<section class="editor card rv">
+  <h2>Attendance codes</h2><p>Prepare codes and their validity windows in WIB. Participant code redemption starts in Milestone E.</p>
+  <% for (const row of rows) {
+    const code=codes.find(item=>item.session_id===row.id)
+    const status=code?(code.closed_at||code.closes_at<=new Date()?'Closed':code.opens_at>new Date()?'Scheduled':'Window open'):'Not generated'
+  %><details class="committee-details">
+    <summary><strong><%= row.time %> · <%= row.names || row.label %></strong><span class="pill"><%= status %></span></summary>
+    <form class="detail-fields" action="/admin/streams/<%= row.id %>/code" method="post">
+      <%- include('token') %><input type="hidden" name="day" value="<%= day %>">
+      <div class="field-grid">
+        <label class="lbl">Opens (WIB)<input class="fld" type="datetime-local" name="opens" required value="<%= code?localInput(code.opens_at):row.date+'T'+row.starts_wib.slice(0,5) %>"></label>
+        <label class="lbl">Closes (WIB)<input class="fld" type="datetime-local" name="closes" required value="<%= code?localInput(code.closes_at):row.date+'T'+row.ends_wib.slice(0,5) %>"></label>
+      </div>
+      <div class="editor-controls"><button class="action blue btn" name="intent" value="generate"><%= code?'Replace code':'Generate code' %></button>
+      <% if (code) { %>
+        <button class="action btn" type="button" data-reveal-code="/admin/streams/<%= row.id %>/reveal">Show code</button>
+        <% if (status!=='Closed') { %><button class="action red-action btn" name="intent" value="close" formnovalidate>Close window</button><% } %>
+      <% } %><output class="code-output" hidden></output></div>
+    </form>
+  </details><% } %>
+</section>

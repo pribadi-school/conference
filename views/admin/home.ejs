@@ -1,0 +1,38 @@
+<div class="dashboard-head"><div class="letter-heading"><span class="cap letter-label">Master control</span><h1 class="h1">Analytic overview</h1></div><span class="pill">1–4 February 2027 · WIB</span></div>
+<div class="metrics">
+  <% for (const [label,number,note] of [['Participants',totals.registered,'Registered participants'],['Session picks',totals.picks,'Saved in participant plans'],['Submissions',totals.versions,'Submitted revisions'],['Speaker roster',rosterCount,'Including keynote speakers']]) { %>
+    <div class="metric rv"><div class="tilt"><span class="metric-label cap"><%= label %></span><span class="metric-count"><%= number %></span><span class="metric-note"><%= note %></span>
+    <svg class="graph" width="150" height="60" viewBox="0 0 150 60" aria-hidden="true"><path stroke="white" stroke-width="2" fill="none" d="M4 46 C24 40 30 20 50 26 S80 44 98 30 S128 10 146 14"/></svg></div></div>
+  <% } %>
+</div>
+<div class="admin-charts">
+  <section class="editor card rv">
+    <div class="plan-head"><h2>Registrations</h2><span class="progress-note">Last 14 days · WIB</span></div>
+    <div class="chart-legend"><span>Participants</span><span>Session picks ÷ 10</span></div>
+    <svg class="admin-line" viewBox="0 0 620 226" role="img" aria-label="Daily registration and session pick counts for the last 14 days">
+      <defs><linearGradient id="registrations-fill" x2="0" y2="1"><stop offset="0" stop-color="#2f8cff" stop-opacity=".3"/><stop offset="1" stop-color="#2f8cff" stop-opacity="0"/></linearGradient></defs>
+      <% for (const i of [0,1,2,3,4]) { const y=195-i*40; %>
+        <line x1="45" x2="604" y1="<%= y %>" y2="<%= y %>" stroke="#e6edf8"/><text x="37" y="<%= y+4 %>" text-anchor="end"><%= Math.round(i*max/4) %></text>
+      <% } %>
+      <path d="<%= area %>" fill="url(#registrations-fill)"/><path d="<%= line %>" fill="none" stroke="#0563ae" stroke-width="3"/><path d="<%= picksLine %>" fill="none" stroke="#c8102e" stroke-width="2"/>
+      <% for (const [i,point] of points.entries()) { if (i%2===0) { %><text x="<%= point.x %>" y="217" text-anchor="middle"><%= point.label %></text><% } } %>
+    </svg>
+  </section>
+  <section class="editor card rv">
+    <h2>Submission status</h2>
+    <svg class="admin-donut" viewBox="0 0 160 160" role="img" aria-label="<%= approvedPercent %> percent approved or published">
+      <circle cx="80" cy="80" r="60" fill="none" stroke="#eef2f8" stroke-width="18"/>
+      <% for (const part of circles.filter(item=>item.count)) { %><circle cx="80" cy="80" r="60" fill="none" stroke="<%= part.color %>" stroke-width="18" stroke-dasharray="<%= part.dash %>" stroke-dashoffset="<%= part.offset %>" transform="rotate(-90 80 80)"/><% } %>
+      <text x="80" y="79" class="donut-number" text-anchor="middle"><%= approvedPercent %>%</text><text x="80" y="100" class="donut-label" text-anchor="middle">APPROVED</text>
+    </svg>
+    <div class="status-legend"><% for (const item of circles) { %><span><strong><%= item.count %></strong><small><%= item.label %></small></span><% } %></div>
+  </section>
+</div>
+<section class="editor card rv">
+  <div class="plan-head"><h2>Recent submissions</h2><a class="edit-plan btn" href="/admin/submissions">View all</a></div>
+  <% if (!recent.length) { %><p>No session revisions yet.</p><% } else { %>
+    <div class="table-scroll"><table class="committee-table"><thead><tr><th>Session</th><th>Speaker</th><th>Day</th><th>Status</th></tr></thead><tbody>
+      <% for (const row of recent) { %><tr><td><a href="/admin/revisions/session/<%= row.revision_id %>"><%= row.title || row.label %></a></td><td><%= row.names || 'Unassigned' %></td><td><%= row.day || '—' %></td><td><%- include('status',{status:row.status}) %></td></tr><% } %>
+    </tbody></table></div>
+  <% } %>
+</section>

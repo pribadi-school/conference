@@ -1,0 +1,21 @@
+<h1 class="h1">Announcements</h1>
+<% if (saved) { %><p class="save-note" role="status">Announcement published.</p><% } %>
+<form class="editor card rv" action="/admin/announcements" method="post">
+  <%- include('token') %>
+  <div class="field-grid">
+    <label class="lbl">Send to<select name="audience" class="fld"><% for (const [key,label] of Object.entries(audienceLabel)) { %><option value="<%= key %>"><%= label %></option><% } %></select></label>
+    <label class="lbl">Title<input name="title" class="fld" placeholder="Recording schedule" maxlength="200" required></label>
+  </div>
+  <label class="lbl">Message<textarea name="message" class="fld" rows="4" maxlength="6000" required placeholder="Write the announcement"></textarea></label>
+  <div class="editor-controls">
+    <label class="check-control"><input type="checkbox" name="pinned" value="1"> Pin to top</label>
+    <label class="check-control"><input type="checkbox" name="mail" value="1" <%= mailEnabled?'':'disabled' %>> Also send by email</label>
+    <button class="action blue btn">Publish announcement</button>
+  </div>
+  <% if (!mailEnabled) { %><small>SMTP must be configured to email announcements.</small><% } %>
+</form>
+<% if (!news.length) { %><p class="editor card">No announcements yet.</p><% } %>
+<% for (const item of news) { %><article class="announcement card rv">
+  <span class="announcement-date"><%= item.pinned?'Pinned · ':'' %><%= when(item.published_at) %> · <%= audienceLabel[item.audience] %><%= item.queued ? ' · Email '+(item.sent||0)+'/'+item.queued+' sent'+(item.failed?' · '+item.failed+' failed':'') : '' %></span>
+  <strong class="announcement-title"><%= item.title %></strong><span class="announcement-body"><%= item.body %></span>
+</article><% } %>

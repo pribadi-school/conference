@@ -25,7 +25,10 @@
       <p class="login-date">1–4 February 2027 · Online</p>
     </div>
     <div class="login-panel in d1">
-      <% if (registration) { %>
+      <% if (typeof registrationClosed !== 'undefined') { %>
+      <h2 class="login-heading">Registration is paused</h2>
+      <p class="login-copy">Check the conference website for updates.</p>
+      <% } else if (registration) { %>
       <%- include('participant/register') %>
       <% } else { %>
       <div class="login-intro">

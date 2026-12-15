@@ -192,3 +192,6 @@ details[open] .plus { transform:rotate(45deg) }
   .footer-logo { max-width:100%;height:auto }
   .plan-summary { min-width:0;box-sizing:border-box;width:100% }
 }
+.committee-banner { position:relative;z-index:2;margin:0;padding:14px 24px;background:#0d3777;color:white;text-align:center;font-size:14px }
+.landing-content:has(.committee-banner) { padding-top:84px }
+.landing-content:has(.committee-banner) .hero { min-height:calc(100vh - 130px);padding-top:72px }

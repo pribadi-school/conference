@@ -8,6 +8,7 @@ const { rateLimit } = require('express-rate-limit')
 const helmet = require('helmet')
 const bcrypt = require('bcryptjs')
 const { googleProvider, identity } = require('./google')
+const { committeeRoutes } = require('./committee')
 const { speakerRoutes } = require('./speakers')
 const { participantRoutes } = require('./participants')
 const { access, login, audit } = require('./accounts')
@@ -52,7 +53,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   app.get('/healthz', async (req, res) => {
     try {
       await pool.query('SELECT session_id FROM web_sessions LIMIT 0')
-      await pool.query('SELECT session_id FROM plans LIMIT 0')
+      await pool.query('SELECT setting_key FROM conference_settings LIMIT 0')
       res.json({ status: 'ok' })
     } catch { res.status(503).json({ status: 'unavailable' }) }
   })
@@ -138,14 +139,14 @@ function createApp(settings, pool, google = googleProvider(settings)) {
     }
     next()
   })
-  app.get('/admin/pin', (req, res) => res.render('page', { screen: 'pin', invalid: false }))
+  app.get('/admin/pin', (req, res) => res.render('admin/pin', { invalid: false }))
   app.post('/admin/pin', pinLimit, async (req, res) => {
     const { id } = res.locals.user
     const [[pin]] = await pool.execute('SELECT pin_hash,version FROM admin_pins WHERE user_id=?', [id])
     const input = req.body.pin
     if (!pin || typeof input !== 'string' || !/^\d{6,12}$/.test(input) || !await bcrypt.compare(input, pin.pin_hash)) {
       await audit(pool, id, 'admin.pin.denied')
-      return res.status(403).render('page', { screen: 'pin', invalid: true })
+      return res.status(403).render('admin/pin', { invalid: true })
     }
     await sessionOp(req, 'regenerate')
     Object.assign(req.session, {
@@ -169,7 +170,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
     if (req.session.unlockUntil > Date.now() && req.session.pinVersion === res.locals.user.pinVersion) return next()
     res.redirect(303, '/admin/pin')
   })
-  app.get('/admin', (req, res) => res.render('page', { screen: 'hello', portal: 'admin' }))
+  committeeRoutes(app, pool, settings)
   app.post('/logout', async (req, res) => {
     await sessionOp(req, 'destroy')
     res.clearCookie(cookieName, { path: '/', secure: settings.secure })

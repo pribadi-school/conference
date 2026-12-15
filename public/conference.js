@@ -236,7 +236,7 @@ for (const button of all('[data-video]')) {
     frame.scrollIntoView({ block:'center' })
   }
 }
-if (one('.query')) {
+if (one('.query') && !one('.admin')) {
   const compact = matchMedia('(max-width:600px)')
   const setHint = () => { one('.query').placeholder = compact.matches ? 'Search sessions' : 'Search sessions or speakers' }
   setHint()

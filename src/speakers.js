@@ -7,7 +7,8 @@ const { audit } = require('./accounts')
 const { programme, summary, initials, languages } = require('./programme')
 const { EditError, words, webLink, profileInput, roster, currentProfile, checkRevision, saveSession } = require('./speaker-content')
 const { photoRoot, newPhoto, maxSize, keyPattern } = require('./speaker-photos')
-const { speakerNav, letter, library, frameworks, outline, tips } = require('./speaker-copy')
+const { resources } = require('./conference-settings')
+const { speakerNav, letter, frameworks, outline, tips } = require('./speaker-copy')
 
 const upload = multer({ limits: { fileSize: maxSize, files: 1, fields: 10, fieldSize: 8000, parts: 12 } }).single('photo')
 const formatDate = new Intl.DateTimeFormat('en-GB', {
@@ -148,6 +149,10 @@ function speakerRoutes(app, pool, settings) {
       return next(error)
     }
     const { profile, speaker, selected, previous, submission, production } = work
+    const [[profileReview]] = speaker ? await pool.execute(`SELECT review.decision,review.comment,review.revision_id,
+      published.revision_id AS published_revision FROM speaker_reviews review JOIN speaker_revisions r ON r.id=review.revision_id
+      LEFT JOIN published_speaker_revisions published ON published.speaker_id=r.speaker_id
+      WHERE r.speaker_id=? ORDER BY review.id DESC LIMIT 1`,[speaker.id]) : [[]]
     const rows = await programme(pool, null)
     const { tabs } = summary(rows)
     const talk = rows.find(row => row.id === selected?.id)
@@ -179,8 +184,8 @@ function speakerRoutes(app, pool, settings) {
     })
     res.render('participant', { ...work, page, name, firstName: name.split(' ')[0], initials: initials(name),
       photo, q: typeof req.query.q === 'string' ? req.query.q.slice(0,120) : '', chair: settings.chair, video, talk, rows, tabs, languages,
-      checks, stampDays, statusLabel, when, news, unread: news.filter(n => !n.read_at).length, letter: letter(req.query.lang === 'id'),
-      indonesian: req.query.lang === 'id', library, frameworks, outline, tips,
+      checks, stampDays, statusLabel, when, news, unread: news.filter(n => !n.read_at).length, letter: letter(req.query.lang === 'id'), profileReview,
+      indonesian: req.query.lang === 'id', library: page==='resources' ? await resources(pool) : [], frameworks, outline, tips,
       saved: ['1','draft','submit'].includes(req.query.saved) ? req.query.saved : null,
       slidesTemplate: webLink(settings.slidesTemplate) ? settings.slidesTemplate : null,
       nav: speakerNav.map(([key,label,icon]) => ({ key, label, icon, active: key === page, url: key === 'welcome' ? '/speaker' : '/speaker/' + key })) })

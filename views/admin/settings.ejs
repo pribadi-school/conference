@@ -1,0 +1,16 @@
+<h1 class="h1">Website and settings</h1>
+<% if (saved) { %><p class="save-note" role="status">Website settings saved.</p><% } %>
+<form class="editor card rv" action="/admin/settings" method="post"><%- include('token') %>
+  <% for (const [key,label,copy] of [
+    ['registration_open','Registration open','Allow new participants to complete registration.'],
+    ['show_keynotes','Show keynote cards','Show keynote speakers and keynote slots on the public website.'],
+    ['show_titles','Show published titles','Display approved, published session details on the public website.'],
+    ['codes_enabled','Enable attendance code redemption','Sets the public redemption setting for Milestone E.']
+  ]) { %>
+    <label class="setting-row"><span><strong><%= label %></strong><small><%= copy %></small></span>
+      <input type="checkbox" role="switch" name="<%= key %>" value="1" <%= flags[key]==='1'?'checked':'' %>>
+    </label>
+  <% } %>
+  <label class="lbl">Banner message on the website<input class="fld" name="banner" maxlength="250" value="<%= flags.banner %>" placeholder="Registration is open — free for everyone"></label>
+  <div><button class="action blue btn">Save settings</button></div>
+</form>

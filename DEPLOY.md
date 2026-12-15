@@ -38,7 +38,7 @@ Copy `.env.example` to `~/conference-app/.env` once, set permissions to 600 and 
 2. Check the deploy log. Verify `https://conference.pribadidepok.sch.id/healthz` returns HTTP 200 and `{"status":"ok"}`. Check the root page, logo and fonts.
 3. Deployment never seeds automatically. In the activated environment, change to `~/conference-app`. For an approved private programme on a fresh database, run `npm run seed -- "$HOME/private/conference-data.json"` after placing the reviewed JSON there. Leave unconfirmed data off production.
 4. Have each listed admin authenticate through `/admin`. After the pending setup message, run `npm run set-admin-pin -- admin@example.org` with that person’s actual address. Enter and confirm a unique 6–12 digit PIN at the hidden prompts. The hash is tied to the Google account. Changing it invalidates previous unlocks. A database `admin` role also grants access to the PIN step.
-5. Until the committee editor ships, insert each confirmed lowercase school address in `speaker_allowlist.email` through phpMyAdmin. Set `active` to 1. Set `speaker_id` only after checking the corresponding roster record. Setting `active` to 0 revokes speaker access.
+5. Use **Submissions → Speaker profiles and invitations** to link each confirmed school address to its roster entry. Switch off the invitation to revoke speaker access.
 6. In **Cron Jobs**, schedule hourly cleanup using the absolute Node path from the activated environment. Replace the example paths with the account’s actual paths. No resident worker is required.
 
 ```sh
@@ -61,4 +61,11 @@ cd /home/ACCOUNT/conference-app && /home/ACCOUNT/nodevenv/conference-app/VERSION
 - In `speaker_allowlist`, set each invited email's `speaker_id` to the corresponding roster entry. Session access comes from the assignments in `session_speakers`. An invitation without a roster link allows sign-in and access to the guide while the committee completes the assignment.
 - Unpack the private speaker guide package outside the web root and set `SPEAKER_GUIDE_DIR` to the resulting directory. Keep `index.html`, `img/`, `en.pdf` and `id.pdf` together. Local development defaults to `tmp/speaker-guide`. The portal serves these files to signed-in speakers.
 - Set `SLIDES_TEMPLATE_URL` when the approved Canva template is available.
-- Verify that a speaker can save a photo and an 80–150-word profile, save a session draft, submit the session and see its revision history. Confirm the two partners share the same session. Admin review and publishing controls are scheduled for Milestone D.
+- Verify that a speaker can save a photo and an 80–150-word profile, save a session draft, submit the session and see its revision history. Confirm the two partners share the same session. Use the committee review screen to request a revision, approve a submitted version, then publish the approved revision. Review profile and session publications separately.
+
+## Committee operations
+
+- Google sign-in and the personal PIN are required for the committee dashboard, exports and code display. Reviewers can see private revisions and photos. A publication copies the exact approved version to the public programme. Later drafts remain private.
+- Use the programme builder to reorder the playlist and edit roster assignments. Working titles stay in the committee and speaker workflow until a session revision is published.
+- Set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD` and `MAIL_FROM` before checking **Also send by email**. Portal announcements appear immediately. With SMTP configured, run `npm run send:announcements` from the activated app environment under cPanel Cron every five minutes, or invoke its CLI with the known absolute Node path. The worker processes up to 10 messages per run, requires encrypted SMTP and retries failed sends. Verify delivery with a test account before mailing the conference roster.
+- Use Stream and codes to prepare validity windows and reveal the codes. Replacing a code invalidates its previous value and changes its window. Re-generate outstanding codes after rotating `SESSION_SECRET`. Participant redemption and PDF certificate issuance are scheduled for Milestone E.

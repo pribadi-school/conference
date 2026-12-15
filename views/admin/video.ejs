@@ -1,0 +1,20 @@
+<div class="dashboard-head"><div class="letter-heading"><span class="cap letter-label">IT team · 25-minute pre-recorded videos</span><h1 class="h1">Rehearsal and video</h1></div><span class="pill"><%= finalCount %> / <%= sessions.length %> final</span></div>
+<% if (saved) { %><p class="save-note" role="status">Production schedule saved.</p><% } %>
+<%- include('day-tabs') %>
+<section class="editor card rv">
+  <% if (!rows.length) { %><p>No sessions on this day.</p><% } %>
+  <% for (const row of rows) { const status=production.find(item=>item.session_id===row.id)||{}; const stage=status.aired_at?'aired':status.edited_at?'edited':status.recorded_at?'recorded':'planned'; %>
+    <details class="committee-details">
+      <summary><strong><%= row.time %> · <%= row.names || row.label %></strong><span class="pill <%= status.rehearsed_at?'complete':'' %>"><%= status.rehearsed_at?'Rehearsed':'Rehearsal pending' %></span><span class="pill"><%= {planned:status.recording_at?'Scheduled':'Not scheduled',recorded:'Recorded',edited:'Edited · final',aired:'Aired'}[stage] %></span></summary>
+      <form class="detail-fields" method="post" action="/admin/video/<%= row.id %>">
+        <%- include('token') %><input type="hidden" name="day" value="<%= day %>">
+        <div class="field-grid">
+          <label class="lbl">Rehearsal time (WIB)<input class="fld" type="datetime-local" name="rehearsal" value="<%= localInput(status.rehearsal_at) %>"></label>
+          <label class="lbl">Recording time (WIB)<input class="fld" type="datetime-local" name="recording" value="<%= localInput(status.recording_at) %>"></label>
+          <label class="lbl">Recording status<select class="fld" name="stage"><% for (const [value,label] of [['planned','Pending recording'],['recorded','Recorded'],['edited','Edited · final'],['aired','Aired']]) { %><option value="<%= value %>" <%= value===stage?'selected':'' %>><%= label %></option><% } %></select></label>
+          <label class="check-control"><input type="checkbox" name="rehearsed" value="1" <%= status.rehearsed_at?'checked':'' %>> Rehearsal complete</label>
+        </div><div><button class="action blue btn">Save production status</button></div>
+      </form>
+    </details>
+  <% } %>
+</section>

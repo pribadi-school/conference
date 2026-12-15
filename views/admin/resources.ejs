@@ -1,0 +1,28 @@
+<div class="letter-heading"><span class="cap letter-label">Shown in the speaker portal</span><h1 class="h1">Resources library</h1></div>
+<% if (saved) { %><p class="save-note" role="status">Resource saved.</p><% } %>
+<section class="editor card rv">
+  <% for (const [index,[title,subtitle,refs,description]] of library.entries()) { %>
+  <details class="committee-details"><summary><strong><%= title %><small><%= subtitle %></small></strong><span class="pill"><%= refs.length %> references</span></summary>
+    <div class="detail-fields">
+      <form method="post" action="/admin/resources" class="editor-controls">
+        <%- include('token') %><input type="hidden" name="theme" value="<%= index %>"><input type="hidden" name="version" value="<%= resourceVersion(refs,description) %>">
+        <label class="lbl comment">Theme description shown to speakers<textarea name="description" class="fld" rows="2" maxlength="1200"><%= description %></textarea></label>
+        <button name="intent" value="description" class="action btn">Save description</button>
+      </form>
+      <% for (const [i,[name,url,tag]] of refs.entries()) { %><div class="plan-head resource-row">
+        <div><strong><%= name %></strong><small><%= tag %><%= url?' · '+url:'' %></small></div>
+        <form method="post" action="/admin/resources"><%- include('token') %>
+          <input type="hidden" name="theme" value="<%= index %>"><input type="hidden" name="version" value="<%= resourceVersion(refs,description) %>"><input type="hidden" name="reference" value="<%= i %>">
+          <button name="intent" value="remove" class="action btn" aria-label="Remove <%= name %>">Remove</button>
+        </form>
+      </div><% } %>
+      <form method="post" action="/admin/resources" class="field-actions resource-add">
+        <%- include('token') %><input type="hidden" name="theme" value="<%= index %>"><input type="hidden" name="version" value="<%= resourceVersion(refs,description) %>">
+        <label class="lbl grow">Title<input name="title" maxlength="255" class="fld" required></label>
+        <label class="lbl grow">Link (optional)<input type="url" name="url" class="fld" maxlength="2048"></label>
+        <label class="lbl">Type<select name="type" class="fld"><option>Website</option><option>Cambridge</option><option>PDF</option><option>Book</option><option>Video</option><option>Bahasa Indonesia</option></select></label>
+        <button name="intent" value="add" class="action blue btn">Add reference</button>
+      </form>
+    </div>
+  </details><% } %>
+</section>

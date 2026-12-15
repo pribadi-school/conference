@@ -18,6 +18,7 @@ function config(env = process.env) {
   }
   return {
     port, production, trustProxy, uploadDir: env.UPLOAD_DIR, guideDir: env.SPEAKER_GUIDE_DIR, slidesTemplate: env.SLIDES_TEMPLATE_URL, chair: env.CHAIR_NAME, baseUrl: base.origin, secure: base.protocol === 'https:',
+    mail: { host:env.MAIL_HOST, port:Number(env.MAIL_PORT||587), user:env.MAIL_USER, password:env.MAIL_PASSWORD, from:env.MAIL_FROM },
     secret: env.SESSION_SECRET, clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET,
     admins: new Set((env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean))
   }

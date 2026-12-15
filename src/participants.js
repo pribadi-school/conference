@@ -1,5 +1,6 @@
 const { randomBytes } = require('node:crypto')
 const path = require('node:path')
+const { conferenceSettings } = require('./conference-settings')
 const { programme, summary, schedule, savePick, initials, languages } = require('./programme')
 const { navItems, steps, stats, faqs } = require('./copy')
 
@@ -20,23 +21,37 @@ function participantRoutes(app, pool, settings, sessionOp) {
     req.session.csrf ||= randomBytes(32).toString('hex')
     res.locals.csrf = req.session.csrf
   }
+  function applyVisibility(rows, flags) {
+    return rows.filter(row=>flags.show_keynotes==='1' || !row.isKeynote).map(row=>flags.show_titles==='1' ? row : {
+      ...row,title:(row.isKeynote?'Keynote':'Session')+' title to be announced',abstract:'The abstract will be published soon.'
+    })
+  }
+
   app.get('/', async (req, res) => {
     csrf(req, res)
+    const flags = await conferenceSettings(pool)
     const rows = await rowsFor(req, res)
     const plan = summary(rows)
-    res.render('main', { ...plan, schedule, sections, steps, stats, faqs, registered: !!account(res),
+    const visible = new Map(applyVisibility(rows,flags).map(row=>[row.id,row]))
+    const tabs = plan.tabs.map(tab=>({...tab,keynote:visible.get(tab.keynote?.id),sessions:tab.sessions.map(row=>visible.get(row.id)).filter(Boolean)}))
+    res.render('main', { ...plan, tabs, flags, schedule, sections, steps, stats, faqs, registered: !!account(res),
       hasTitles: rows.some(r => !r.title.endsWith('to be announced')) })
   })
   app.get('/programme/:id', async (req, res) => {
     if (!/^\d+$/.test(req.params.id)) return res.sendStatus(404)
     const sessions = await rowsFor(req, res)
-    const talk = sessions.find(r => r.id === Number(req.params.id))
+    const staff = res.locals.user?.speaker || res.locals.user?.participant
+    const flags = await conferenceSettings(pool)
+    if (!staff && flags.programme_public !== '1') return res.sendStatus(404)
+    const visible = staff ? sessions : applyVisibility(sessions,flags)
+    const talk = visible.find(r => r.id === Number(req.params.id))
     if (!talk) return res.sendStatus(404)
     const [[published]] = await pool.execute(`SELECT r.refs,r.related FROM published_session_revisions link
       JOIN session_revisions r ON r.id=link.revision_id AND r.session_id=link.session_id
       WHERE link.session_id=? AND r.action='submitted'`, [talk.id])
-    const refs = published?.refs || []
-    const related = sessions.filter(row => published?.related.includes(row.id))
+    const metadata = staff || flags.show_titles==='1' ? published : null
+    const refs = metadata?.refs || []
+    const related = visible.filter(row => metadata?.related.includes(row.id))
     res.render('details', { talk, refs, related, standalone: req.query.fragment !== '1' })
   })
   app.get('/speakers/:id/photo', async (req, res) => {
@@ -81,9 +96,17 @@ function participantRoutes(app, pool, settings, sessionOp) {
   app.get('/participant/register', async (req, res) => {
     const [[profile]] = await pool.execute('SELECT user_id FROM participant_profiles WHERE user_id=?', [account(res)])
     if (profile) return res.redirect('/participant')
+    if ((await conferenceSettings(pool)).registration_open !== '1') {
+      return res.status(403).render('login',{registration:false,registrationClosed:true})
+    }
     res.render('login', { registration: true, values: formValues({ certificate_name: res.locals.user.name }), invalid: false })
   })
   app.post('/participant/register', async (req, res) => {
+    const [[existing]] = await pool.execute('SELECT user_id FROM participant_profiles WHERE user_id=?',[account(res)])
+    if (existing) return res.redirect(303,'/participant')
+    if ((await conferenceSettings(pool)).registration_open !== '1') {
+      return res.status(403).render('login',{registration:false,registrationClosed:true})
+    }
     const values = formValues(req.body)
     if (Object.entries(values).some(([key, value]) => !value || value.length > fields[key])) {
       return res.status(422).render('login', { registration: true, values, invalid: true })

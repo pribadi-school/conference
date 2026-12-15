@@ -1,0 +1,12 @@
+<% const recentItems=[
+  ...profiles.map(row=>({row,type:'profile',name:row.display_name||row.roster_name})),
+  ...sessions.map(row=>({row,type:'session',name:row.title||row.names||row.label}))
+].filter(item=>item.row.revision_id).sort((a,b)=>b.row.created_at-a.row.created_at).slice(0,8) %>
+<% if (!recentItems.length) { %><p>No drafts saved yet.</p><% } %>
+<% for (const {row,type,name} of recentItems) { %>
+  <div class="live-row">
+    <a href="/admin/revisions/<%= type %>/<%= row.revision_id %>"><%= name %></a>
+    <%- include('status',{status:row.status}) %>
+    <small><%= when(row.created_at) %></small>
+  </div>
+<% } %>

@@ -1,0 +1,41 @@
+<div class="dashboard-head">
+  <div class="letter-heading"><span class="cap letter-label">Reviewing <%= kind==='profile'?'speaker profile':'session submission' %></span><h1 class="h1"><%= item.display_name || item.title || 'Untitled draft' %></h1></div>
+  <a class="edit-plan btn" href="/admin/submissions">Back to submissions</a>
+</div>
+<% if (saved) { %><p class="save-note" role="status">Review updated.</p><% } %>
+<section class="editor card rv">
+  <div class="plan-head">
+    <div><h2>Revision <%= item.id %></h2><small>Saved by <%= item.author %> · <%= when(item.created_at) %></small></div>
+    <%- include('status',{status:item.published_revision===item.id ? 'Published' : item.decision==='approved'?'Approved':item.decision==='changes_requested'?'Changes requested':item.action==='draft'?'Draft':'Awaiting review'}) %>
+  </div>
+  <% if (item.published_revision && item.published_revision!==item.id) { %><p>The website currently shows <a href="/admin/revisions/<%= kind %>/<%= item.published_revision %>">revision <%= item.published_revision %></a>.</p><% } %>
+  <div class="review-grid">
+  <% for (const field of fields) { %><div class="review-field <%= field.changed?'changed':'' %> <%= ['abstract_text','bio','refs'].includes(field.key)?'wide':'' %>">
+    <div class="plan-head"><strong><%= field.label %></strong><% if (field.changed) { %><span class="pill gold">Changed</span><% } %></div>
+    <% if (field.key==='photo_key' && item.photo_key) { %><img class="review-photo" src="/admin/revisions/profile/<%= item.id %>/photo" alt="Photo in this profile revision">
+    <% } else { %><span><%= field.current || '—' %></span><% } %>
+    <% if (field.changed) { %><details><summary>Previous revision</summary><% if (field.key==='photo_key' && priorPhoto) { %>
+      <img class="review-photo" src="/admin/revisions/profile/<%= previousId %>/photo" alt="Photo from the previous profile revision">
+    <% } else { %><p><%= field.previous || '—' %></p><% } %></details><% } %>
+  </div><% } %>
+  </div>
+  <% if (item.comment) { %><p><strong>Latest committee comment</strong><br><%= item.comment %></p><% } %>
+  <form method="post" class="editor-controls review-actions">
+    <%- include('token') %><input type="hidden" name="review" value="<%= item.review_id || 0 %>"><input type="hidden" name="publication" value="<%= item.published_revision || 0 %>">
+    <% if (reviewable) { %>
+      <label class="lbl comment">Comment to the speaker<textarea class="fld" name="comment" rows="3" maxlength="1800" placeholder="What should they change, or a note of thanks"></textarea></label>
+      <button class="action approval btn" formaction="/admin/revisions/<%= kind %>/<%= item.id %>/approve">Approve</button>
+      <button class="action changes btn" formaction="/admin/revisions/<%= kind %>/<%= item.id %>/request-changes">Request revision</button>
+    <% } %>
+    <% if (item.decision==='approved' && !(item.published_revision>=item.id)) { %>
+      <button class="action navy btn" formaction="/admin/revisions/<%= kind %>/<%= item.id %>/publish">Publish approved revision</button>
+    <% } %>
+    <% if (item.published_revision===item.id) { %>
+      <button class="action red-action btn" formaction="/admin/revisions/<%= kind %>/<%= item.id %>/unpublish">Unpublish</button>
+    <% } %>
+  </form>
+  <% if (!reviewable) { %><small><%= item.action==='draft' ? 'The speaker must submit this session before it can be reviewed.' : 'Open the latest revision to make a new review decision.' %></small><% } %>
+</section>
+<section class="editor card rv"><h2>Revision history</h2><ul class="history">
+  <% for (const row of history) { %><li><a href="/admin/revisions/<%= kind %>/<%= row.id %>" aria-current="<%= row.id===item.id?'page':'false' %>">Revision <%= row.id %></a><small><%= row.author %> · <%= when(row.created_at) %></small></li><% } %>
+</ul></section>

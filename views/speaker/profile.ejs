@@ -1,4 +1,8 @@
 <div class="letter-heading"><span class="cap letter-label">Shown on the website after committee publication</span><h1 class="h1">Profile and speaker badge</h1></div>
+<% if (profileReview?.comment) { %><div class="editor card committee-note">
+  <strong>Committee feedback · <%= profileReview.decision === 'approved' ? 'Approved' : 'Changes requested' %></strong>
+  <p><%= profileReview.comment %></p>
+</div><% } %>
 <% if (saved) { %><p class="save-note" role="status">Profile saved. Your current revision is private.</p><% } %>
 <% if (!speaker) { %>
   <p class="editor card">The committee needs to link this account to your speaker profile before you can make changes.</p>

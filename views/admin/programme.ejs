@@ -1,0 +1,35 @@
+<div class="dashboard-head">
+  <div class="letter-heading"><span class="cap letter-label">Time slots stay fixed · order sets the playlist</span><h1 class="h1">Programme builder</h1></div>
+  <form method="post" action="/admin/programme/visibility"><%- include('token') %>
+    <input type="hidden" name="day" value="<%= day %>"><button class="action btn <%= flags.programme_public==='1'?'blue':'' %>" name="visible" value="<%= flags.programme_public==='1'?'0':'1' %>"><%= flags.programme_public==='1'?'Published on website':'Publish programme' %></button>
+  </form>
+</div>
+<% if (saved) { %><p class="save-note" role="status">Programme saved.</p><% } %>
+<%- include('day-tabs') %>
+<section class="editor card rv">
+  <% if (!rows.length) { %><p>No slots have been seeded for this day.</p><% } %>
+  <% for (const [i,row] of rows.entries()) { const assigned=assignments.filter(item=>item.session_id===row.id); %>
+    <div class="schedule-row">
+      <span class="programme-time"><%= row.time %></span><div><strong><%= row.kind==='keynote'?'Keynote · ':'' %><%= row.names || 'Unassigned' %></strong><small><%= row.scheduled_title || row.title || row.label %></small></div>
+      <% if (row.kind!=='keynote') { %>
+        <form class="editor-controls" action="/admin/programme/<%= row.id %>/move" method="post"><%- include('token') %>
+          <input type="hidden" name="day" value="<%= day %>"><input type="hidden" name="slot" value="<%= row.slot_id %>">
+          <button class="action btn arrow" name="direction" value="earlier" aria-label="Move <%= row.label %> earlier" <%= i<=1?'disabled':'' %>>↑</button>
+          <button class="action btn arrow" name="direction" value="later" aria-label="Move <%= row.label %> later" <%= i===rows.length-1?'disabled':'' %>>↓</button>
+        </form>
+      <% } %>
+      <details class="schedule-edit"><summary>Edit assignment</summary>
+        <form class="editor-controls" action="/admin/programme/<%= row.id %>/edit" method="post"><%- include('token') %>
+          <input type="hidden" name="day" value="<%= day %>">
+          <% for (const [index,key,label] of [[0,'primary','Speaker'],[1,'secondary','Duo partner']]) { %>
+            <label class="lbl"><%= label %><select name="<%= key %>" class="fld" <%= index===0?'required':'' %>><option value="">Choose a speaker</option>
+              <% for (const profile of profiles) { %><option value="<%= profile.id %>" <%= assigned[index]?.speaker_id===profile.id?'selected':'' %>><%= profile.roster_name %></option><% } %>
+            </select></label>
+          <% } %>
+          <label class="lbl">Working title<input class="fld" name="title" maxlength="255" value="<%= row.scheduled_title || '' %>"></label>
+          <button class="action blue btn">Save assignment</button>
+        </form>
+      </details>
+    </div>
+  <% } %>
+</section>
