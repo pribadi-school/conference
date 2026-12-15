@@ -1,0 +1,18 @@
+<div class="letter-heading">
+  <span class="cap letter-label">Daily challenge</span>
+  <h1 class="h1">Quiz bank</h1>
+</div>
+<% if (saved) { %><p class="save-note" role="status">Question saved.</p><% } %>
+<section class="editor card rv" aria-label="Daily quiz questions">
+  <p>The two questions for today are fixed in WIB. Changes take effect in future daily quizzes.</p>
+  <details class="committee-details"><summary><strong>Add a question</strong></summary>
+    <%- include('quiz-fields', {question:null}) %>
+  </details>
+  <% if (!questions.length) { %><p>No questions match your search.</p><% } %>
+  <% for (const question of questions) { %>
+    <details class="committee-details">
+      <summary><strong><%= question.prompt %></strong><span class="pill <%= question.active ? 'blue' : 'muted' %>"><%= question.active ? 'Active' : 'Inactive' %></span></summary>
+      <%- include('quiz-fields', {question}) %>
+    </details>
+  <% } %>
+</section>

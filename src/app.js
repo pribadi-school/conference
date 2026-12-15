@@ -12,6 +12,7 @@ const { publicVerification } = require('./certificate-routes')
 const { committeeRoutes } = require('./committee')
 const { speakerRoutes } = require('./speakers')
 const { participantRoutes } = require('./participants')
+const { dailyRoutes } = require('./daily-routes')
 const { access, login, audit } = require('./accounts')
 
 const destinations = { participant: '/participant', speaker: '/speaker', admin: '/admin' }
@@ -55,6 +56,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
     try {
       await pool.query('SELECT session_id FROM web_sessions LIMIT 0')
       await pool.query('SELECT verify_code FROM certificates LIMIT 0')
+      await pool.query('SELECT challenge_date FROM daily_challenges LIMIT 0')
       res.json({ status: 'ok' })
     } catch { res.status(503).json({ status: 'unavailable' }) }
   })
@@ -93,6 +95,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   })
 
   publicVerification(app, pool)
+  dailyRoutes(app, pool, settings)
   participantRoutes(app, pool, settings, sessionOp)
   function signIn(res, portal) {
     return res.render('page', { screen: 'login', portal, start: starts[portal] })

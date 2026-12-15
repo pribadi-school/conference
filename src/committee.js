@@ -3,6 +3,7 @@ const { downloadCertificate } = require('./certificate-pdf')
 const { transaction } = require('./db')
 const { audit } = require('./accounts')
 const { EditError } = require('./speaker-content')
+const { saveQuestion } = require('./daily')
 const { photoRoot,keyPattern } = require('./speaker-photos')
 const { submissions, reviewPage, changeReview } = require('./committee-review')
 const { conferenceSettings, saveSettings, resources } = require('./conference-settings')
@@ -20,6 +21,7 @@ const navItems = [
   ['participants','Participants','M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM5 21a7 7 0 0 1 14 0'],
   ['certificates','Certificates','M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-4 10-1 8 5-3 5 3-1-8'],
   ['resources','Resources','M4 4h7l1 2 1-2h7v15h-7l-1 2-1-2H4z'],
+  ['quiz','Quiz bank','M4 4h16v16H4zm5 5a3 3 0 1 1 4 2.8c-1 .5-1 1-1 2.2m0 3h.01'],
   ['settings','Settings','M4 7h16M4 12h16M4 17h16M8 5v4m7 1v4m-5 1v4']
 ]
 const format = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})
@@ -114,6 +116,16 @@ function committeeRoutes(app,pool,settings) {
   app.post('/admin/announcements',write('announcement.publish',()=>'/admin/announcements?saved=1',
     (db,req)=>announcement(db,req.body,Boolean(settings.mail?.host && settings.mail?.from))))
   app.post('/admin/resources',write('resource.save',()=>'/admin/resources?saved=1',(db,req)=>resourceEdit(db,req.body)))
+  app.post('/admin/quiz/:id',async(req,res,next)=>{
+    try {
+      const id=req.params.id==='new' ? null : integer(req.params.id)
+      await saveQuestion(pool,settings,res.locals.user.id,id,req.body)
+      res.redirect(303,'/admin/quiz?saved=1')
+    } catch (failure) {
+      if (failure instanceof EditError) return error(res,failure,'/admin/quiz')
+      next(failure)
+    }
+  })
   app.post('/admin/settings',editSettings('settings.save','settings',body=>({
     registration_open:body.registration_open==='1'?'1':'0',show_keynotes:body.show_keynotes==='1'?'1':'0',
     show_titles:body.show_titles==='1'?'1':'0',codes_enabled:body.codes_enabled==='1'?'1':'0',banner:text(body,'banner',250)
@@ -165,6 +177,10 @@ function committeeRoutes(app,pool,settings) {
     if (!navItems.some(([key])=>key===page)) return res.sendStatus(404)
     const saved=req.query.saved==='1'
     const q=typeof req.query.q==='string'?req.query.q.trim().slice(0,120):''
+    if (page==='quiz') {
+      const [questions]=await pool.query('SELECT * FROM quiz_questions ORDER BY id')
+      return screen(res,page,{saved,q,questions:questions.filter(item=>item.prompt.toLowerCase().includes(q.toLowerCase()))})
+    }
     const {profiles,sessions}=await submissions(pool)
     const day=[1,2,3,4].includes(Number(req.query.day))?Number(req.query.day):1
     const flags=await conferenceSettings(pool)

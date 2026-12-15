@@ -74,3 +74,5 @@
 .setting-row input[role=switch]:checked { background:#0563ae;border-color:#0563ae }
 .setting-row input[role=switch]:checked::after { left:23px }
 .setting-row input[role=switch]:focus-visible { outline-color:#0563ae }
+.quiz-editor-choices { display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)) }
+[data-page="quiz"] .committee-details summary { overflow-wrap:anywhere }

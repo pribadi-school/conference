@@ -1,0 +1,18 @@
+<form class="detail-fields" action="/admin/quiz/<%= question?.id || 'new' %>" method="post">
+  <%- include('token') %>
+  <% if (question) { %><input type="hidden" name="revision" value="<%= question.revision %>"><% } %>
+  <label class="lbl">Question<input class="fld" name="prompt" maxlength="350" required value="<%= question?.prompt || '' %>"></label>
+  <% const choices=question && (Array.isArray(question.options) ? question.options : JSON.parse(question.options)); %>
+  <div class="quiz-editor-choices">
+    <% for (let i=0; i<4; i++) { %>
+      <label class="lbl">Choice <%= i+1 %><input class="fld" name="option<%= i %>" maxlength="200" required value="<%= choices?.[i] || '' %>"></label>
+    <% } %>
+  </div>
+  <label class="lbl">Correct answer<select class="fld" name="correct" required>
+    <option value="">Select a choice</option>
+    <% for (let i=0; i<4; i++) { %><option value="<%= i %>" <%= question?.correct_index===i ? 'selected' : '' %>>Choice <%= i+1 %></option><% } %>
+  </select></label>
+  <label class="lbl">Explanation<textarea class="fld" name="explanation" maxlength="1000" required rows="3"><%= question?.explanation || '' %></textarea></label>
+  <label class="check-control"><input type="checkbox" name="active" value="1" <%= !question || question.active ? 'checked' : '' %>> Include in future quizzes</label>
+  <div><button class="action blue btn">Save question</button></div>
+</form>

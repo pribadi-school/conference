@@ -11,6 +11,7 @@ const { speakerCertificate } = require('./certificates')
 const { downloadCertificate } = require('./certificate-pdf')
 const { resources } = require('./conference-settings')
 const { speakerNav, letter, frameworks, outline, tips } = require('./speaker-copy')
+const { dailyPage } = require('./daily-routes')
 
 const upload = multer({ limits: { fileSize: maxSize, files: 1, fields: 10, fieldSize: 8000, parts: 12 } }).single('photo')
 const formatDate = new Intl.DateTimeFormat('en-GB', {
@@ -186,14 +187,11 @@ function speakerRoutes(app, pool, settings) {
     ]
     const name = profile?.display_name || speaker?.display_name || user.name
     const photo = profile?.photo_key ? '/speaker/photo/badge?v=' + profile.id : ''
-    const stampDays = Array.from({ length:14 }, (_, i) => {
-      const date = new Date(Date.now() + 7*3600000 - (13-i)*86400000)
-      return { weekday: 'SMTWTFS'[date.getUTCDay()], date: date.getUTCDate() }
-    })
+    const daily = page === 'daily' ? await dailyPage(pool, settings, user.id, req, 'speaker') : {}
     const certificate = page==='certificate' ? await speakerCertificate(pool,settings,user.id) : null
     res.render('participant', { ...work, certificate, page, name, firstName: name.split(' ')[0], initials: initials(name),
       photo, q: typeof req.query.q === 'string' ? req.query.q.slice(0,120) : '', chair: settings.chair, video, talk, rows, tabs, languages,
-      checks, stampDays, statusLabel, when, news, unread: news.filter(n => !n.read_at).length, letter: letter(req.query.lang === 'id'), profileReview,
+      checks, ...daily, statusLabel, when, news, unread: news.filter(n => !n.read_at).length, letter: letter(req.query.lang === 'id'), profileReview,
       indonesian: req.query.lang === 'id', library: page==='resources' ? await resources(pool) : [], frameworks, outline, tips,
       saved: ['1','draft','submit'].includes(req.query.saved) ? req.query.saved : null,
       slidesTemplate: webLink(settings.slidesTemplate) ? settings.slidesTemplate : null,

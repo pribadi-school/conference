@@ -4,29 +4,79 @@
     <h1 class="h1">Daily challenge</h1>
   </div>
   <div class="scoreboard">
-    <span><small class="cap">Check-in streak</small><strong>0 days</strong></span>
-    <span><small class="cap">Stamps collected</small><strong>0</strong></span>
+    <span><small class="cap">Check-in streak</small><strong><%= daily.streak %> <%= daily.streak === 1 ? 'day' : 'days' %></strong></span>
+    <span><small class="cap">Stamps collected</small><strong><%= daily.total %></strong></span>
   </div>
 </div>
-<section class="challenge card rv">
+<section class="challenge card rv" aria-labelledby="check-in-heading">
   <div class="challenge-copy">
-    <strong class="challenge-title">Daily stamp check-in</strong>
-    <span class="challenge-desc">Check in once a day to collect a stamp. Solve the Sudoku and get both quiz questions right for two bonus stamps — blue for one, gold for two, red for all three.</span>
-    <span class="challenge-desc">Check-in and puzzles will be available soon.</span>
-  </div>
-  <div class="stamp-history" aria-label="Last 14 days in WIB">
-    <% for (const d of stampDays) { %>
-      <span><small><%= d.weekday %> <%= d.date %></small><i aria-hidden="true"></i></span>
+    <h2 id="check-in-heading" class="challenge-title">Daily stamp check-in</h2>
+    <span class="challenge-desc">Check in once a day to collect a stamp. Solve the Sudoku and get both quiz questions right for two bonus stamps.</span>
+    <% if (daily.open && !daily.checked) { %>
+      <form action="/daily/check-in" method="post">
+        <%- include('daily-fields') %>
+        <button class="challenge-btn btn">Check in today</button>
+      </form>
+    <% } else { %>
+      <span class="challenge-desc"><strong><%= daily.checked ? 'Checked in today' : daily.ended ? 'The Daily Challenge has ended.' : 'Daily challenges open with registration.' %></strong></span>
     <% } %>
   </div>
+  <ul class="stamp-history" aria-label="Stamps earned each day over the last 14 days, WIB">
+    <% for (const d of daily.history) { %>
+      <li>
+        <time datetime="<%= d.day %>" aria-label="<%= d.day %>"><%= d.weekday %> <%= d.label %></time>
+        <span data-stamps="<%= d.count %>" aria-label="<%= d.count %> <%= d.count === 1 ? 'stamp' : 'stamps' %>"><%= d.count || '–' %></span>
+      </li>
+    <% } %>
+  </ul>
 </section>
-<div class="daily-intro">
-  <section class="card challenge-copy">
-    <strong class="challenge-title">Sudoku 6×6</strong>
-    <span class="challenge-desc">Fill 1–6 so every row, column and 2×3 box has each number once.</span>
-  </section>
-  <section class="card challenge-copy">
-    <strong class="challenge-title">Daily quiz · 2 questions</strong>
-    <span class="challenge-desc">Two quick questions about teaching and learning. Get both right for a bonus stamp.</span>
-  </section>
-</div>
+<% if (daily.flash) { %>
+  <p class="daily-feedback" id="daily-feedback" tabindex="-1" role="<%= daily.flash.status >= 400 ? 'alert' : 'status' %>"><%= daily.flash.message %></p>
+<% } %>
+<% if (daily.open) { %>
+  <nav class="daily-tabs" aria-label="Daily games">
+    <a class="btn tab" aria-current="<%= quizMode ? 'false' : 'page' %>" href="/<%= portal %>/daily">Sudoku 6×6</a>
+    <a class="btn tab" aria-current="<%= quizMode ? 'page' : 'false' %>" href="/<%= portal %>/daily?game=quiz">Daily quiz · 2 questions</a>
+  </nav>
+  <% if (quizMode) { %>
+    <section class="card daily-game" aria-labelledby="quiz-heading">
+      <h2 class="sr-only" id="quiz-heading">Daily quiz</h2>
+      <p>Two quick questions about teaching and learning. Get both right for a bonus stamp.</p>
+      <% for (const [i, question] of daily.quiz.entries()) { %>
+        <form class="quiz-question" action="/daily/quiz" method="post" aria-labelledby="quiz-question-<%= i %>">
+          <%- include('daily-fields') %>
+          <input type="hidden" name="position" value="<%= i %>">
+          <span class="cap letter-label">Question <%= i+1 %> of 2</span>
+          <h3 class="challenge-title" id="quiz-question-<%= i %>"><%= question.prompt %></h3>
+          <div class="quiz-options">
+            <% for (const [j, option] of question.options.entries()) { %>
+              <% if (question.answer) { %>
+                <span class="quiz-option <%= j === question.correct ? 'quiz-correct' : j === question.answer.choice ? 'quiz-incorrect' : '' %>">
+                  <%= option %><% if (j === question.answer.choice) { %><small>Your answer</small><% } %>
+                  <% if (j === question.correct) { %><small>Correct answer</small><% } %>
+                </span>
+              <% } else { %>
+                <button class="btn quiz-option" name="choice" type="submit" value="<%= j %>"><%= option %></button>
+              <% } %>
+            <% } %>
+          </div>
+          <% if (question.answer) { %><p class="quiz-explanation"><strong><%= question.answer.correct ? 'Correct.' : 'Incorrect.' %></strong> <%= question.explanation %></p><% } %>
+        </form>
+      <% } %>
+    </section>
+  <% } else { %>
+    <form class="card daily-game sudoku-game" action="/daily/sudoku" method="post" aria-label="Sudoku 6 by 6">
+      <%- include('daily-fields') %>
+      <p id="sudoku-instructions"><%= daily.solved ? 'Sudoku solved. Your bonus stamp is saved.' : 'Fill 1–6 so every row, column and 2×3 box has each number once.' %></p>
+      <div class="sudoku-grid" role="group" aria-describedby="sudoku-instructions" aria-label="Sudoku grid">
+        <% for (let i=0; i<36; i++) { const given = daily.puzzle[i] !== '0'; %>
+          <input type="text" name="cell" inputmode="numeric" maxlength="1" pattern="[1-6]" autocomplete="off"
+            class="<%= given ? 'sudoku-given' : '' %>" value="<%= daily.grid[i] === '0' ? '' : daily.grid[i] %>"
+            aria-label="Row <%= Math.floor(i/6)+1 %>, column <%= i%6+1 %><%= given ? ', given' : '' %>"
+            <% if (given || daily.solved) { %>readonly tabindex="-1"<% } %>>
+        <% } %>
+      </div>
+      <% if (!daily.solved) { %><button class="btn challenge-btn sudoku-submit">Check my grid</button><% } %>
+    </form>
+  <% } %>
+<% } %>

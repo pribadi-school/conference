@@ -6,6 +6,7 @@ const { downloadCertificate } = require('./certificate-pdf')
 const { conferenceSettings } = require('./conference-settings')
 const { programme, summary, schedule, savePick, initials, languages } = require('./programme')
 const { navItems, steps, stats, faqs } = require('./copy')
+const { dailyPage } = require('./daily-routes')
 
 const fields = { certificate_name: 150, institution: 180, occupation: 100, city: 100 }
 const sections = ['Home', 'About', 'Keynotes', 'Programme', 'How to join', 'FAQ']
@@ -196,17 +197,10 @@ function participantRoutes(app, pool, settings, sessionOp) {
         streams.push({ day: t.label, date: t.date, video: /^[a-zA-Z0-9_-]{11}$/.test(video || '') ? video : null })
       }
     }
-    const stampDays = []
-    if (page === 'daily') {
-      const today = Date.now() + 7 * 3600000
-      for (let i = 13; i >= 0; i--) {
-        const date = new Date(today - i * 86400000)
-        stampDays.push({ weekday: 'SMTWTFS'[date.getUTCDay()], date: date.getUTCDate() })
-      }
-    }
+    const daily = page === 'daily' ? await dailyPage(pool, settings, uid, req, 'participant') : {}
     const name = profile.name
     res.render('participant', { page, nav, name, firstName: name.split(' ')[0], initials: initials(name),
-      stampDays, kpis, chair: settings.chair, news, unread, ...plan, totalAtt, streams, rows, languages, certificate, attendanceResult, codesEnabled, selectedSession,
+      ...daily, kpis, chair: settings.chair, news, unread, ...plan, totalAtt, streams, rows, languages, certificate, attendanceResult, codesEnabled, selectedSession,
       q: typeof req.query.q === 'string' ? req.query.q.slice(0, 120) : '' })
   })
 }
