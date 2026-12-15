@@ -1,0 +1,37 @@
+@font-face{font-family:Inter;src:url(fonts/inter-latin-400-normal.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-latin-600-normal.woff2);font-weight:600;font-display:swap}
+@font-face{font-family:Jakarta;src:url(fonts/plus-jakarta-sans-latin-800-normal.woff2);font-weight:800;font-display:swap}
+* { box-sizing: border-box }
+body {
+  margin: 0; min-height: 100vh; min-height: 100svh; display: grid; align-items: center;
+  background: radial-gradient(ellipse at 76% 38%, #10356c, transparent 58%), #06112a;
+  color: #fff; font: 1rem/1.55 Inter, sans-serif;
+}
+main {
+  width: min(1120px, 90%); margin: 0 auto; padding: 3rem 0;
+  display: grid; gap: 2rem; align-items: center;
+}
+img { width: min(260px, 75%); height: auto }
+h1, h2 { font: 800 clamp(2rem, 4.3vw, 4rem)/1.1 Jakarta, sans-serif; letter-spacing: -.035em; margin: 1.2rem 0 }
+h1 span, .text { color: #9fd0ff }
+header p { font-weight: 600; font-size: 1.15rem; margin: .5rem 0 }
+.date, section p { color: #c4d7f1; font-size: .95rem; font-weight: 400 }
+section {
+  padding: clamp(1.25rem, 3vw, 2.5rem); border-radius: 26px; background: #0a1f4af0;
+  border: 1px solid #ffffff29; box-shadow: 0 24px 80px #02091c55; overflow-wrap: anywhere;
+}
+h2 { font-size: 1.6rem; margin: 0 }
+nav, form { display: grid; gap: .75rem; margin-top: 1rem }
+a, button { font: 600 1rem Inter, sans-serif; cursor: pointer; text-decoration: none }
+.button, input {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 50px; width: 100%; padding: .8rem 1.25rem; border-radius: 14px;
+  border: 1px solid transparent; background: white; color: #06112a; font-size: 1rem;
+}
+.secondary { background: transparent; color: white; border-color: #ffffff60 }
+.button:hover { background: #cde6ff; color: #06112a }
+.text { display: inline-flex; align-items: center; min-height: 44px; background: transparent; border: 0; padding: 0; margin-top: .5rem }
+.text:hover { text-decoration: underline }
+:focus-visible { outline: 3px solid #f0d488; outline-offset: 4px }
+.notice, [role=alert] { color: #f0d488 }
+@media (min-width: 800px) { main { grid-template-columns: 1.3fr 1fr; gap: 6% } }

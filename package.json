@@ -1,0 +1,35 @@
+{
+  "name": "pdsc-conference",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "set-admin-pin": "node scripts/set-admin-pin.js",
+    "test": "node --test test/*.test.js",
+    "cleanup": "node scripts/cleanup.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-mysql-session": "^3.0.3",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.1",
+    "mysql2": "^3.26.7",
+    "openid-client": "^6.9.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  },
+  "overrides": {
+    "mysql2": "$mysql2"
+  }
+}

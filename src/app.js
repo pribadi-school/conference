@@ -1,0 +1,183 @@
+const path = require('node:path')
+const crypto = require('node:crypto')
+const { promisify } = require('node:util')
+const express = require('express')
+const session = require('express-session')
+const MySQLStore = require('express-mysql-session')(session)
+const { rateLimit } = require('express-rate-limit')
+const helmet = require('helmet')
+const bcrypt = require('bcryptjs')
+const { googleProvider, identity } = require('./google')
+const { access, login, audit } = require('./accounts')
+
+const destinations = { participant: '/participant', speaker: '/speaker', admin: '/admin' }
+const starts = { participant: '/auth/google', speaker: '/speaker/auth/google', admin: '/auth/google?portal=admin' }
+
+function sessionOp(req, method) {
+  return promisify(req.session[method]).call(req.session)
+}
+function problem(res, status, message) {
+  return res.status(status).render('page', { screen: 'error', message })
+}
+function limit(max) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000, limit: max, standardHeaders: 'draft-7', legacyHeaders: false,
+    handler: (req, res) => problem(res, 429, 'Too many attempts. Please try again in 15 minutes.')
+  })
+}
+
+function createApp(settings, pool, google = googleProvider(settings)) {
+  const app = express()
+  app.set('views', path.join(__dirname, '../views'))
+  app.set('view engine', 'ejs')
+  app.set('trust proxy', settings.trustProxy)
+  app.disable('x-powered-by')
+  app.use(helmet({
+    contentSecurityPolicy: { directives: {
+      'default-src': ["'self'"], 'style-src': ["'self'"], 'form-action': ["'self'"],
+      'frame-ancestors': ["'none'"], 'upgrade-insecure-requests': settings.secure ? [] : null
+    } },
+    strictTransportSecurity: settings.secure
+  }))
+  app.use('/assets', express.static(path.join(__dirname, '../public'), { maxAge: '1d', index: false }))
+  app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    res.locals = { ...res.locals, user: null, csrf: '', enabled: Boolean(settings.clientId) }
+    next()
+  })
+  app.get('/healthz', async (req, res) => {
+    try {
+      await pool.query('SELECT session_id FROM web_sessions LIMIT 0')
+      await pool.query('SELECT id FROM sessions LIMIT 0')
+      res.json({ status: 'ok' })
+    } catch { res.status(503).json({ status: 'unavailable' }) }
+  })
+
+  const loginLimit = limit(30)
+  const pinLimit = limit(5)
+  const cookieName = settings.secure ? '__Host-pdsc' : 'pdsc'
+  app.use(express.urlencoded({ extended: false, limit: '8kb' }))
+  app.use(session({
+    name: cookieName, secret: settings.secret, resave: false, saveUninitialized: false,
+    store: new MySQLStore({
+      createDatabaseTable: false, clearExpired: false, schema: { tableName: 'web_sessions' }
+    }, pool),
+    cookie: { httpOnly: true, secure: settings.secure, sameSite: 'lax', maxAge: 8 * 3600 * 1000 }
+  }))
+  app.use(async (req, res, next) => {
+    if (!req.session) return problem(res, 503, 'Sign-in is temporarily unavailable.')
+    if (req.method === 'POST') {
+      const expected = req.session.csrf
+      const token = req.body?.csrf
+      if (!expected || typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token) ||
+          !crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))) {
+        return problem(res, 403, 'Please reload the page and try again.')
+      }
+    }
+    if (req.session.uid) {
+      res.locals.user = await access(pool, req.session.uid, settings.admins)
+      if (!res.locals.user) await sessionOp(req, 'regenerate')
+      else res.locals.csrf = req.session.csrf
+    }
+    next()
+  })
+
+  app.get('/', (req, res) => res.render('page', { screen: 'home' }))
+  function signIn(res, portal) {
+    return res.render('page', { screen: 'login', portal, start: starts[portal] })
+  }
+  app.get('/login', (req, res) => signIn(res, 'participant'))
+
+  for (const prefix of ['', '/speaker']) {
+    const callback = settings.baseUrl + prefix + '/auth/google/callback'
+    app.get(prefix + '/auth/google', loginLimit, async (req, res) => {
+      if (!settings.clientId) return problem(res, 503, 'Google sign-in has not been configured for this preview.')
+      const portal = prefix ? 'speaker' : req.query.portal === 'admin' ? 'admin' : 'participant'
+      const { flow, url } = await google.start(callback, portal)
+      req.session.flow = flow
+      await sessionOp(req, 'save')
+      res.redirect(url)
+    })
+    app.get(prefix + '/auth/google/callback', loginLimit, async (req, res) => {
+      const flow = req.session.flow
+      if (!flow || (flow.portal === 'speaker') !== Boolean(prefix) ||
+          req.query.state !== flow.state || Date.now() - flow.started > 600000) {
+        return problem(res, 400, 'Sign-in expired or could not be verified. Please start again.')
+      }
+      delete req.session.flow
+      await sessionOp(req, 'save')
+      const url = new URL(callback)
+      url.search = new URL(req.originalUrl, settings.baseUrl).search
+      let person
+      try { person = identity(await google.finish(url, flow)) }
+      catch { return problem(res, 401, 'Google sign-in was cancelled or could not be verified.') }
+      const user = person && await login(pool, person, flow.portal, settings.admins)
+      if (!user) return problem(res, 403, 'This account cannot enter the selected portal.')
+      await sessionOp(req, 'regenerate')
+      req.session.uid = user.id
+      req.session.csrf = crypto.randomBytes(32).toString('hex')
+      await sessionOp(req, 'save')
+      res.redirect(303, destinations[flow.portal])
+    })
+  }
+
+  for (const portal of ['speaker', 'participant']) {
+    app.get(destinations[portal], (req, res) => {
+      if (!res.locals.user?.[portal]) return signIn(res, portal)
+      res.render('page', { screen: 'hello', portal })
+    })
+  }
+  app.use('/admin', (req, res, next) => {
+    if (!res.locals.user?.admin) {
+      if (req.method === 'GET' && req.path === '/') return signIn(res, 'admin')
+      return problem(res, 403, 'Committee access required.')
+    }
+    next()
+  })
+  app.get('/admin/pin', (req, res) => res.render('page', { screen: 'pin', invalid: false }))
+  app.post('/admin/pin', pinLimit, async (req, res) => {
+    const { id } = res.locals.user
+    const [[pin]] = await pool.execute('SELECT pin_hash,version FROM admin_pins WHERE user_id=?', [id])
+    const input = req.body.pin
+    if (!pin || typeof input !== 'string' || !/^\d{6,12}$/.test(input) || !await bcrypt.compare(input, pin.pin_hash)) {
+      await audit(pool, id, 'admin.pin.denied')
+      return res.status(403).render('page', { screen: 'pin', invalid: true })
+    }
+    await sessionOp(req, 'regenerate')
+    Object.assign(req.session, {
+      uid: id, csrf: crypto.randomBytes(32).toString('hex'),
+      pinVersion: pin.version, unlockUntil: Date.now() + 30 * 60000
+    })
+    await audit(pool, id, 'admin.unlock')
+    await sessionOp(req, 'save')
+    res.redirect(303, '/admin')
+  })
+  app.post('/admin/lock', async (req, res) => {
+    const id = res.locals.user.id
+    await sessionOp(req, 'regenerate')
+    req.session.uid = id
+    req.session.csrf = crypto.randomBytes(32).toString('hex')
+    await audit(pool, id, 'admin.lock')
+    await sessionOp(req, 'save')
+    res.redirect(303, '/admin/pin')
+  })
+  app.use('/admin', (req, res, next) => {
+    if (req.session.unlockUntil > Date.now() && req.session.pinVersion === res.locals.user.pinVersion) return next()
+    res.redirect(303, '/admin/pin')
+  })
+  app.get('/admin', (req, res) => res.render('page', { screen: 'hello', portal: 'admin' }))
+  app.post('/logout', async (req, res) => {
+    await sessionOp(req, 'destroy')
+    res.clearCookie(cookieName, { path: '/', secure: settings.secure })
+    res.redirect(303, '/')
+  })
+  app.use((req, res) => problem(res, 404, 'This page could not be found.'))
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err)
+    console.error('Request failed', err.code || err.name)
+    if (err.status === 413) return problem(res, 413, 'Request too large.')
+    problem(res, 503, 'This service is temporarily unavailable. Please try again later.')
+  })
+  return app
+}
+module.exports = { createApp }

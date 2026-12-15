@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#06112a">
+  <title>Pribadi Depok School Conference 2027</title>
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="/" aria-label="Conference home"><img src="/assets/logo/pdsc-h-white.png" alt="PDSC 2027"></a>
+      <h1>Pribadi Depok<br>School Conference <span>2027</span></h1>
+      <p>We Don’t Just Teach, We Inspire!</p>
+      <p class="date">1–4 February 2027 · Online</p>
+    </header>
+    <section>
+      <% if (screen === 'home') { %>
+        <h2>Welcome to PDSC 2027</h2>
+        <p>Choose your conference portal.</p>
+        <nav aria-label="Conference portals">
+          <a class="button" href="/participant">Participant <span aria-hidden="true">→</span></a>
+          <a class="button secondary" href="/speaker">Speaker <span aria-hidden="true">→</span></a>
+          <a class="text" href="/admin">Committee access</a>
+        </nav>
+      <% } else if (screen === 'login') { %>
+        <h2><%= {participant:'Register free',speaker:'Speaker portal',admin:'Committee access'}[portal] %></h2>
+        <p><%= {
+          participant:'Sign in with your Google account to join the conference.',
+          speaker:'Use your invited @pribadidepok.sch.id school account.',
+          admin:'Use your committee Google account, then enter your personal PIN.'
+        }[portal] %></p>
+        <% if (enabled) { %>
+          <a class="button" href="<%= start %>">Continue with Google <span aria-hidden="true">→</span></a>
+        <% } else { %>
+          <p class="notice">Google sign-in is unavailable in this local preview.</p>
+        <% } %>
+      <% } else if (screen === 'pin') { %>
+        <h2>Master control</h2>
+        <% if (user.pinVersion) { %>
+          <form method="post" action="/admin/pin">
+            <input type="hidden" name="csrf" value="<%= csrf %>">
+            <label for="pin">Admin PIN</label>
+            <input id="pin" name="pin" type="password" inputmode="numeric" minlength="6" maxlength="12" required autocomplete="off">
+            <% if (invalid) { %><p role="alert">That PIN wasn’t accepted. Try again.</p><% } %>
+            <button class="button">Unlock</button>
+          </form>
+        <% } else { %>
+          <p>Your PIN is pending setup. Contact the conference administrator.</p>
+        <% } %>
+      <% } else if (screen === 'hello') { %>
+        <h2>Hello, <%= user.name %>!</h2>
+        <p>You’re signed in to the <%= portal %> portal.</p>
+        <% if (portal === 'admin') { %>
+          <form method="post" action="/admin/lock">
+            <input type="hidden" name="csrf" value="<%= csrf %>">
+            <button class="button">Lock admin</button>
+          </form>
+        <% } %>
+      <% } else { %>
+        <h2>Something went wrong</h2>
+        <p role="alert"><%= message %></p>
+      <% } %>
+      <% if (screen !== 'home') { %><a class="text" href="/">← Back to conference</a><% } %>
+      <% if (user && csrf) { %>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf" value="<%= csrf %>">
+          <button class="text">Sign out</button>
+        </form>
+      <% } %>
+    </section>
+  </main>
+</body>
+</html>

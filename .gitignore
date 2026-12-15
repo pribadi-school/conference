@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+tmp/
+uploads/
+*.log
+.DS_Store
+design-export/
+*.zip
+*.sql.gz
+*.pem
+*.key
+client_secret*.json

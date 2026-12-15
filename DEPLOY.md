@@ -1,0 +1,52 @@
+# Milestone A deployment on cPanel
+
+The public repository contains the runtime code, static branding, anonymous seed data and setup instructions. A push to GitHub makes a release available. Deploy it through cPanel only after completing the setup below.
+
+## 1. Prepare the host
+
+1. Create the domain `conference.pribadidepok.sch.id` with HTTPS. Keep the app, configuration, Git checkout and private uploads outside the domain’s public document root.
+2. In **MySQL Databases**, create a MySQL 8 database and a dedicated database user. Assign schema migration and read/write permissions on that database only. Record the full cPanel-prefixed names.
+3. In **Setup Node.js App**, create a Production app at the root URL of the conference domain. Use application root `conference-app` and startup file `app.js`. Passenger supplies `PORT`. Keep the generated Node environment activation command. The app needs Node 20.19 or newer. [Node’s release list](https://nodejs.org/en/about/previous-releases) marks the requested Node 20 line as end-of-life. Prefer a supported LTS such as Node 26 if offered.
+4. Ensure Bash, rsync and npm are available. In Terminal, save the activation command supplied by cPanel in `~/.conference-node` if Node is unavailable to deployment tasks. Use only the environment activation portion, omitting any trailing change of directory. This file is sourced as shell code. Restrict it to the cPanel user.
+5. In **Git Version Control**, clone `https://github.com/pribadi-school/conference.git` into `~/repositories/conference` and select `main`. Keep this checkout clean. See [cPanel’s Git deployment guide](https://docs.cpanel.net/knowledge-base/web-services/guide-to-git-deployment/).
+
+## 2. Configure Google and the application
+
+Create a Google OAuth web application with an external audience so participants can use personal Google accounts. Configure the consent screen, test users while testing, and the OpenID, email and profile scopes. Register these exact redirect URIs.
+
+- `https://conference.pribadidepok.sch.id/auth/google/callback`
+- `https://conference.pribadidepok.sch.id/speaker/auth/google/callback`
+
+The [Google OpenID Connect flow](https://developers.google.com/identity/openid-connect/openid-connect) uses the subject identifier for accounts. The speaker flow checks both the hosted domain claim and verified email after callback.
+
+Copy `.env.example` to `~/conference-app/.env` once, set permissions to 600 and edit it in a private terminal or File Manager. Both the CLI and Passenger must read the same values. Never save credentials in the checkout.
+
+| Setting | Value |
+| --- | --- |
+| `NODE_ENV`, `BASE_URL` | `production`, `https://conference.pribadidepok.sch.id` |
+| `PORT`, `TRUST_PROXY_HOPS` | Remove the local port override. Use the host’s verified proxy hop count. Use 1 only behind a single trusted proxy that sets the forwarding headers. Confirm Express sees HTTPS and the correct client IP. |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | cPanel database details. Set `DB_SOCKET` only if the host supplies a Unix socket. |
+| `SESSION_SECRET` | An independent random secret from `openssl rand -hex 32`. Rotation signs out existing sessions. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google web client credentials |
+| `ADMIN_EMAILS` | Comma-separated committee Google addresses for initial access |
+| `UPLOAD_DIR`, `MAIL_*` | Reserve an absolute private path outside the app and SMTP settings for later milestones. No uploads or outbound mail in A. |
+
+## 3. Deploy and provision
+
+1. Back up the application and database. Use **Manage → Pull or Deploy → Update from Remote**, review the commit and choose **Deploy HEAD Commit**. The [deployment config](.cpanel.yml) runs [deploy.sh](scripts/deploy.sh). It mirrors only the six runtime directories, copies the entry file and package manifests, installs production packages, validates production configuration, runs migrations and touches `tmp/restart.txt`. Keep custom files outside the managed directories. The script preserves the host’s module symlink, `.env` and private uploads.
+2. Check the deploy log. Verify `https://conference.pribadidepok.sch.id/healthz` returns HTTP 200 and `{"status":"ok"}`. Check the root page, logo and fonts.
+3. Deployment never seeds automatically. In the activated environment, change to `~/conference-app`. For an approved private programme on a fresh database, run `npm run seed -- "$HOME/private/conference-data.json"` after placing the reviewed JSON there. Leave unconfirmed data off production.
+4. Have each listed admin authenticate through `/admin`. After the pending setup message, run `npm run set-admin-pin -- admin@example.org` with that person’s actual address. Enter and confirm a unique 6–12 digit PIN at the hidden prompts. The hash is tied to the Google account. Changing it invalidates previous unlocks. A database `admin` role also grants access to the PIN step.
+5. Until the committee editor ships, insert each confirmed lowercase school address in `speaker_allowlist.email` through phpMyAdmin. Set `active` to 1. Set `speaker_id` only after checking the corresponding roster record. Setting `active` to 0 revokes speaker access.
+6. In **Cron Jobs**, schedule hourly cleanup using the absolute Node path from the activated environment. Replace the example paths with the account’s actual paths. No resident worker is required.
+
+```sh
+cd /home/ACCOUNT/conference-app && /home/ACCOUNT/nodevenv/conference-app/VERSION/bin/node scripts/cleanup.js
+```
+
+## 4. Live verification and recovery
+
+- Test personal participant sign-in, an invited school speaker, an unlisted school speaker and a personal account trying to enter the speaker portal. Check rejection and sign-out.
+- Test admin sign-in, incorrect PIN, unlock, lock and PIN rotation. Confirm a refresh or Passenger restart preserves valid sessions. Inspect secure cookies and proxy configuration if a callback loses its session.
+- Confirm `.env`, the checkout, scripts and raw design files are unavailable over HTTP. HTTP request throttles are per Node process. For multiple Passenger processes, configure shared limits at the hosting layer before public traffic.
+- If a deploy fails, stop traffic while recovering. Files may have been copied before a later step failed. Review the cPanel log, restore the previous application backup and compatible database backup if necessary, then restart Passenger. Revert the faulty change in Git with a new commit before the next deployment. Avoid overwriting the live environment file or uploads.

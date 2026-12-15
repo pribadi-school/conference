@@ -1,0 +1,236 @@
+{
+  "keynotes": [
+    [
+      "Keynote 1",
+      "School leader"
+    ],
+    [
+      "Keynote 2",
+      "School leader"
+    ],
+    [
+      "Keynote 3",
+      "School leader"
+    ],
+    [
+      "Keynote 4",
+      "School leader"
+    ]
+  ],
+  "dates": [
+    "Mon, 1 Feb 2027",
+    "Tue, 2 Feb 2027",
+    "Wed, 3 Feb 2027",
+    "Thu, 4 Feb 2027"
+  ],
+  "days": [
+    [
+      [
+        "10.00–10.25",
+        "Teacher 1",
+        "Bahasa Indonesia"
+      ],
+      [
+        "10.30–10.55",
+        "Teacher 2",
+        "Physical Education"
+      ],
+      [
+        "11.00–11.25",
+        "Teacher 3 & Teacher 4",
+        "English Reading · English"
+      ],
+      [
+        "11.30–11.55",
+        "Teacher 5",
+        "Mathematics"
+      ],
+      [
+        "13.00–13.25",
+        "Teacher 6",
+        "English"
+      ],
+      [
+        "13.30–13.55",
+        "Teacher 7",
+        "Mathematics"
+      ],
+      [
+        "14.00–14.25",
+        "Teacher 8",
+        "Chemistry"
+      ],
+      [
+        "14.30–14.55",
+        "Teacher 9",
+        "Social Studies"
+      ],
+      [
+        "15.00–15.25",
+        "Teacher 10",
+        "Qur'an"
+      ],
+      [
+        "15.30–15.55",
+        "Teacher 11",
+        "Civics"
+      ]
+    ],
+    [
+      [
+        "10.00–10.25",
+        "Teacher 12",
+        "Physics"
+      ],
+      [
+        "10.30–10.55",
+        "Teacher 13",
+        "SEL"
+      ],
+      [
+        "11.00–11.25",
+        "Teacher 14",
+        "Biology"
+      ],
+      [
+        "11.30–11.55",
+        "Teacher 15",
+        "Physics"
+      ],
+      [
+        "13.00–13.25",
+        "Teacher 16 & Teacher 17",
+        "Economics · English"
+      ],
+      [
+        "13.30–13.55",
+        "Teacher 18",
+        "Science"
+      ],
+      [
+        "14.00–14.25",
+        "Teacher 19",
+        "Art"
+      ],
+      [
+        "14.30–14.55",
+        "Teacher 20 & Teacher 21",
+        "Biology · Physical Education"
+      ],
+      [
+        "15.00–15.25",
+        "Teacher 22 & Teacher 23",
+        "Reading · Religious Education"
+      ],
+      [
+        "15.30–15.55",
+        "Teacher 24",
+        "Bahasa Indonesia"
+      ]
+    ],
+    [
+      [
+        "10.00–10.25",
+        "Teacher 25",
+        "Religious Education"
+      ],
+      [
+        "10.30–10.55",
+        "Teacher 26",
+        "Mathematics"
+      ],
+      [
+        "11.00–11.25",
+        "Teacher 27",
+        "Computing"
+      ],
+      [
+        "11.30–11.55",
+        "Teacher 28",
+        "Social Studies"
+      ],
+      [
+        "13.00–13.25",
+        "Teacher 29 & Teacher 30",
+        "Mathematics · English"
+      ],
+      [
+        "13.30–13.55",
+        "Teacher 31 & Teacher 32",
+        "English Reading · Science"
+      ],
+      [
+        "14.00–14.25",
+        "Teacher 33",
+        "Qur'an"
+      ],
+      [
+        "14.30–14.55",
+        "Teacher 34",
+        "Bahasa Indonesia"
+      ],
+      [
+        "15.00–15.25",
+        "Teacher 35",
+        "Bahasa Sunda"
+      ],
+      [
+        "15.30–15.55",
+        "Teacher 36",
+        "Global Perspectives"
+      ]
+    ],
+    [
+      [
+        "10.00–10.25",
+        "Teacher 37",
+        "Mathematics"
+      ],
+      [
+        "10.30–10.55",
+        "Teacher 38 & Teacher 39",
+        "Mathematics · Civics"
+      ],
+      [
+        "11.00–11.25",
+        "Teacher 40",
+        "Physical Education"
+      ],
+      [
+        "11.30–11.55",
+        "Teacher 41 & Teacher 42",
+        "English · Chemistry"
+      ],
+      [
+        "13.00–13.25",
+        "Teacher 43",
+        "Science"
+      ],
+      [
+        "13.30–13.55",
+        "Teacher 44",
+        "Music"
+      ],
+      [
+        "14.00–14.25",
+        "Teacher 45",
+        "Religious Education"
+      ],
+      [
+        "14.30–14.55",
+        "Teacher 46",
+        "Chemistry"
+      ],
+      [
+        "15.00–15.25",
+        "Teacher 47",
+        "Science"
+      ],
+      [
+        "15.30–15.55",
+        "Teacher 48",
+        "English"
+      ]
+    ]
+  ]
+}
