@@ -1,0 +1,32 @@
+<div class="dashboard-head">
+  <div class="letter-heading">
+    <span class="cap letter-label">A new puzzle every day · until 4 February 2027</span>
+    <h1 class="h1">Daily challenge</h1>
+  </div>
+  <div class="scoreboard">
+    <span><small class="cap">Check-in streak</small><strong>0 days</strong></span>
+    <span><small class="cap">Stamps collected</small><strong>0</strong></span>
+  </div>
+</div>
+<section class="challenge card rv">
+  <div class="challenge-copy">
+    <strong class="challenge-title">Daily stamp check-in</strong>
+    <span class="challenge-desc">Check in once a day to collect a stamp. Solve the Sudoku and get both quiz questions right for two bonus stamps — blue for one, gold for two, red for all three.</span>
+    <span class="challenge-desc">Check-in and puzzles will be available soon.</span>
+  </div>
+  <div class="stamp-history" aria-label="Last 14 days in WIB">
+    <% for (const d of stampDays) { %>
+      <span><small><%= d.weekday %> <%= d.date %></small><i aria-hidden="true"></i></span>
+    <% } %>
+  </div>
+</section>
+<div class="daily-intro">
+  <section class="card challenge-copy">
+    <strong class="challenge-title">Sudoku 6×6</strong>
+    <span class="challenge-desc">Fill 1–6 so every row, column and 2×3 box has each number once.</span>
+  </section>
+  <section class="card challenge-copy">
+    <strong class="challenge-title">Daily quiz · 2 questions</strong>
+    <span class="challenge-desc">Two quick questions about teaching and learning. Get both right for a bonus stamp.</span>
+  </section>
+</div>

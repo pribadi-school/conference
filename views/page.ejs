@@ -16,18 +16,9 @@
       <p class="date">1–4 February 2027 · Online</p>
     </header>
     <section>
-      <% if (screen === 'home') { %>
-        <h2>Welcome to PDSC 2027</h2>
-        <p>Choose your conference portal.</p>
-        <nav aria-label="Conference portals">
-          <a class="button" href="/participant">Participant <span aria-hidden="true">→</span></a>
-          <a class="button secondary" href="/speaker">Speaker <span aria-hidden="true">→</span></a>
-          <a class="text" href="/admin">Committee access</a>
-        </nav>
-      <% } else if (screen === 'login') { %>
-        <h2><%= {participant:'Register free',speaker:'Speaker portal',admin:'Committee access'}[portal] %></h2>
+      <% if (screen === 'login') { %>
+        <h2><%= {speaker:'Speaker portal',admin:'Committee access'}[portal] %></h2>
         <p><%= {
-          participant:'Sign in with your Google account to join the conference.',
           speaker:'Use your invited @pribadidepok.sch.id school account.',
           admin:'Use your committee Google account, then enter your personal PIN.'
         }[portal] %></p>
@@ -62,7 +53,7 @@
         <h2>Something went wrong</h2>
         <p role="alert"><%= message %></p>
       <% } %>
-      <% if (screen !== 'home') { %><a class="text" href="/">← Back to conference</a><% } %>
+      <a class="text" href="/">← Back to conference</a>
       <% if (user && csrf) { %>
         <form method="post" action="/logout">
           <input type="hidden" name="csrf" value="<%= csrf %>">

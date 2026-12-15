@@ -8,10 +8,11 @@ const { rateLimit } = require('express-rate-limit')
 const helmet = require('helmet')
 const bcrypt = require('bcryptjs')
 const { googleProvider, identity } = require('./google')
+const { participantRoutes } = require('./participants')
 const { access, login, audit } = require('./accounts')
 
 const destinations = { participant: '/participant', speaker: '/speaker', admin: '/admin' }
-const starts = { participant: '/auth/google', speaker: '/speaker/auth/google', admin: '/auth/google?portal=admin' }
+const starts = { speaker: '/speaker/auth/google', admin: '/auth/google?portal=admin' }
 
 function sessionOp(req, method) {
   return promisify(req.session[method]).call(req.session)
@@ -35,6 +36,8 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   app.use(helmet({
     contentSecurityPolicy: { directives: {
       'default-src': ["'self'"], 'style-src': ["'self'"], 'form-action': ["'self'"],
+      'frame-src': ["'self'", "https://www.youtube-nocookie.com"],
+      'img-src': ["'self'", 'data:', 'blob:'],
       'frame-ancestors': ["'none'"], 'upgrade-insecure-requests': settings.secure ? [] : null
     } },
     strictTransportSecurity: settings.secure
@@ -48,7 +51,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   app.get('/healthz', async (req, res) => {
     try {
       await pool.query('SELECT session_id FROM web_sessions LIMIT 0')
-      await pool.query('SELECT id FROM sessions LIMIT 0')
+      await pool.query('SELECT session_id FROM plans LIMIT 0')
       res.json({ status: 'ok' })
     } catch { res.status(503).json({ status: 'unavailable' }) }
   })
@@ -82,11 +85,10 @@ function createApp(settings, pool, google = googleProvider(settings)) {
     next()
   })
 
-  app.get('/', (req, res) => res.render('page', { screen: 'home' }))
+  participantRoutes(app, pool, settings, sessionOp)
   function signIn(res, portal) {
     return res.render('page', { screen: 'login', portal, start: starts[portal] })
   }
-  app.get('/login', (req, res) => signIn(res, 'participant'))
 
   for (const prefix of ['', '/speaker']) {
     const callback = settings.baseUrl + prefix + '/auth/google/callback'
@@ -111,22 +113,22 @@ function createApp(settings, pool, google = googleProvider(settings)) {
       let person
       try { person = identity(await google.finish(url, flow)) }
       catch { return problem(res, 401, 'Google sign-in was cancelled or could not be verified.') }
-      const user = person && await login(pool, person, flow.portal, settings.admins)
+      const picks = req.session.picks || []
+      const user = person && await login(pool, person, flow.portal, settings.admins, picks)
       if (!user) return problem(res, 403, 'This account cannot enter the selected portal.')
       await sessionOp(req, 'regenerate')
       req.session.uid = user.id
+      if (!user.participant) req.session.picks = picks
       req.session.csrf = crypto.randomBytes(32).toString('hex')
       await sessionOp(req, 'save')
       res.redirect(303, destinations[flow.portal])
     })
   }
 
-  for (const portal of ['speaker', 'participant']) {
-    app.get(destinations[portal], (req, res) => {
-      if (!res.locals.user?.[portal]) return signIn(res, portal)
-      res.render('page', { screen: 'hello', portal })
-    })
-  }
+  app.get('/speaker', (req, res) => {
+    if (!res.locals.user?.speaker) return signIn(res, 'speaker')
+    res.render('page', { screen: 'hello', portal: 'speaker' })
+  })
   app.use('/admin', (req, res, next) => {
     if (!res.locals.user?.admin) {
       if (req.method === 'GET' && req.path === '/') return signIn(res, 'admin')

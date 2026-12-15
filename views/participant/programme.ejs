@@ -1,0 +1,27 @@
+<div class="programme-head">
+  <div class="programme-headline"><span class="programme-label cap">Pick 4+ sessions every day</span><h1 class="h1">My programme</h1></div>
+  <div class="chips">
+    <% for (const c of tabs) { %><span class="pill <%= c.picked >= 5 ? 'complete' : '' %>" data-chip="<%= c.day %>">D<%= c.day %> · <%= c.picked %>/5</span><% } %>
+  </div>
+</div>
+<div role="tablist" aria-label="Day" class="programme-tabs">
+  <% for (const t of tabs) { %><button class="btn" role="tab" type="button" aria-selected="<%= t.day === 1 %>" data-tab="<%= t.day %>"><%= t.label %> · <%= t.weekday.slice(0,3) %></button><% } %>
+</div>
+<div class="filters">
+  <span class="filter-title cap">Language</span>
+  <% for (const [code,label] of Object.entries({ All:'All', ...languages })) { %><button class="btn" type="button" aria-pressed="<%= code === 'All' %>" data-lang="<%= code %>"><%= label %></button><% } %>
+
+</div>
+<% for (const t of tabs) { %>
+<ol class="programme-list card sA" data-panel="<%= t.day %>" <%= t.day === 1 ? "" : "hidden" %>>
+  <% for (const r of t.sessions) { %>
+    <li class="programme-row row" data-language="<%= r.lang || '' %>" data-kind="<%= r.isKeynote ? 'keynote' : 'session' %>">
+      <span class="programme-time"><%= r.time %></span>
+      <span class="programme-copy"><span class="tags"><span class="topic-meta cap"><%= r.meta %></span><% if (r.lang) { %><span title="<%= r.langFull %>" class="language"><%= r.lang %></span><% } %></span><button class="teacher" data-event="<%= r.id %>"><%= r.speaker %></button><span class="topic-title"><%= r.title %></span></span>
+      <% if (r.isKeynote) { %><span class="mandatory">Required</span><% } %>
+      <% if (!r.isKeynote) { %><button class="btn" type="button" aria-pressed="<%= r.picked %>" data-plan="<%= r.id %>"><%= r.picked ? "Added ✓" : "+ Add" %></button><% } %>
+    </li>
+  <% } %>
+</ol>
+<% } %>
+<p class="empty" role="status" hidden>No matching sessions. Try another search or language.</p>

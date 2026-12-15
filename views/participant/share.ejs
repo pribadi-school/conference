@@ -1,0 +1,22 @@
+<div class="share-heading"><span class="share-label cap">#PDSC2027 · <a href="https://www.instagram.com/sekolahpribadi/" target="_blank" rel="noopener" class="social"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-label="Instagram"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg>sekolahpribadi</a></span><h1 class="h1">Share card</h1></div>
+<div data-name="<%= name %>" data-initials="<%= initials %>" class="share-layout card rv">
+  <div class="share-controls">
+    <span class="share-description">Tell your friends you are joining. Create an image for Instagram Story, WhatsApp status or an Instagram post — it already carries #PDSC2027 and @sekolahpribadi.</span>
+    <div class="format"><span class="lbl">Size</span>
+      <div class="formats"><% for (const [fmt,label,note] of [['story','Story 9:16','IG Story · WA status'],['feed','Feed 4:5','Instagram post']]) { %><button class="btn" type="button" aria-pressed="<%= fmt === 'story' %>" data-format="<%= fmt %>"><strong class="format-title"><%= label %></strong><span class="format-note"><%= note %></span></button><% } %></div></div>
+    <div class="photo-picker">
+      <label class="photo-btn btn">Add your photo (optional)<input type="file" accept="image/jpeg,image/png,image/webp" class="photo-input"></label>
+      <img hidden alt="Your photo with the blue tone" class="photo-preview"></div>
+    <button class="generate btn" type="button">Create my card</button>
+    <label class="lbl">Caption<textarea class="caption fld" rows="4" readonly>I'm attending the Pribadi Depok School Conference 2027! Four days of learning from inspiring educators, 1–4 February 2027, online. Join me — registration is free. #PDSC2027 @sekolahpribadi conference.pribadidepok.sch.id</textarea></label>
+    <div class="card-actions">
+      <button class="copy btn" type="button">Copy caption</button><a class="follow btn" href="https://www.instagram.com/sekolahpribadi/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg>Follow sekolahpribadi</a>
+      <a class="download btn sA" hidden download>Download PNG</a>
+    </div>
+  </div>
+  <div class="preview-area">
+    <img class="pop card-output" hidden alt="Your share card">
+    <div class="card-placeholder"><img src="/assets/logo/pdsc-h-white.png" alt="" class="preview-brand"><span class="preview-label">Your card appears here</span></div>
+  </div>
+</div>
+<script defer src="/assets/share.js"></script>

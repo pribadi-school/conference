@@ -1,6 +1,12 @@
 # PDSC 2027
 
-Milestone A provides an Express and EJS conference entry page, Google OpenID Connect, MySQL-backed sessions, three access levels, and the cPanel deployment scripts. The full conference pages are scheduled in [PLAN.md](PLAN.md). Its design links refer to the private local export.
+Milestone B adds the public programme, registration and participant portal to the Express, Google OpenID Connect and MySQL foundation. The approved [plan](PLAN.md) links to the private local export. [Deployment](DEPLOY.md) covers cPanel and Google configuration.
+
+## Current scope
+
+Guests can plan sessions on `/`. Their choices merge into the account on sign-in. The four keynotes are mandatory. A participant completes registration at `/participant/register` and lands on the welcome letter at `/participant`. Set `CHAIR_NAME` in the local environment for the signature. The programme supports day tabs, search and language filters. Share-card photos are processed in the browser.
+
+The public pages only read published speaker and session snapshots. The speaker and committee editors are scheduled for C and D. A stream becomes available when the day has an 11-character YouTube video ID in `streams`. Code entry and certificate downloads are reserved for E. Daily challenges open in F. Until then, the pages show the pre-event state.
 
 ## Local setup
 
@@ -16,7 +22,9 @@ Use MySQL 8 and Node.js with npm. The compatibility minimum is Node 20.19. Prefe
 | `npm run seed` | Anonymous development sample with the conference timing and duo structure |
 | `npm run seed -- design-export/assets/data/conference-data.json` | Private local export, used only with a separate empty database |
 
-Both seeds are transactional and leave an existing programme unchanged. Neither grants access. Migration history includes checksums. Add a new numbered SQL file for a schema change. Keep each DDL statement restartable and end it with a semicolon followed by a newline.
+For a local demo with anonymous published speakers, language tags and two announcements, run `npm run seed:demo` once after the default anonymous seed. The private roster seed leaves all profiles unpublished.
+
+Both programme seeds are transactional and leave an existing programme unchanged. Neither grants access. Migration history includes checksums. Add a new numbered SQL file for a schema change. Keep each DDL statement restartable and end it with a semicolon followed by a newline.
 
 ### Google redirects for local development
 

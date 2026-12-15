@@ -1,0 +1,15 @@
+<h2 class="login-heading">Complete your registration</h2>
+<p class="login-copy">Enter your name exactly as you want it on your certificate.</p>
+<form class="registration" action="/participant/register" method="post">
+  <input type="hidden" name="csrf" value="<%= csrf %>">
+  <% for (const [field,label,limit,auto] of [
+    ['certificate_name','Certificate name',150,'name'], ['institution','School or institution',180,'organization'],
+    ['occupation','Role',100,'organization-title'], ['city','City',100,'address-level2']
+  ]) { %>
+    <label><%= label %>
+      <input name="<%= field %>" required maxlength="<%= limit %>" value="<%= values[field] %>" autocomplete="<%= auto %>">
+    </label>
+  <% } %>
+  <% if (invalid) { %><p role="alert">Please complete all four fields.</p><% } %>
+  <button class="btn google-button">Finish registration</button>
+</form>

@@ -1,4 +1,4 @@
-# Milestone A deployment on cPanel
+# Conference deployment on cPanel
 
 The public repository contains the runtime code, static branding, anonymous seed data and setup instructions. A push to GitHub makes a release available. Deploy it through cPanel only after completing the setup below.
 
@@ -28,8 +28,9 @@ Copy `.env.example` to `~/conference-app/.env` once, set permissions to 600 and 
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | cPanel database details. Set `DB_SOCKET` only if the host supplies a Unix socket. |
 | `SESSION_SECRET` | An independent random secret from `openssl rand -hex 32`. Rotation signs out existing sessions. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google web client credentials |
+| `CHAIR_NAME` | Public signature for the participant welcome letter |
 | `ADMIN_EMAILS` | Comma-separated committee Google addresses for initial access |
-| `UPLOAD_DIR`, `MAIL_*` | Reserve an absolute private path outside the app and SMTP settings for later milestones. No uploads or outbound mail in A. |
+| `UPLOAD_DIR`, `MAIL_*` | Reserve an absolute private path outside the app and SMTP settings for later milestones. No participant photos are sent to the server. |
 
 ## 3. Deploy and provision
 
@@ -45,6 +46,9 @@ cd /home/ACCOUNT/conference-app && /home/ACCOUNT/nodevenv/conference-app/VERSION
 ```
 
 ## 4. Live verification and recovery
+
+- Run the deployment migration before serving the new pages. The schedule comes from the programme seed. Speaker profiles and talk descriptions stay private until publication. Do not use the demo publication script on the live site.
+- Choose a session as a guest, sign in, complete registration and check that the plan contains the chosen session and four keynotes. Verify that attendance remains zero. Check the letter signature, share-card PNGs, and read state of announcements.
 
 - Test personal participant sign-in, an invited school speaker, an unlisted school speaker and a personal account trying to enter the speaker portal. Check rejection and sign-out.
 - Test admin sign-in, incorrect PIN, unlock, lock and PIN rotation. Confirm a refresh or Passenger restart preserves valid sessions. Inspect secure cookies and proxy configuration if a callback loses its session.

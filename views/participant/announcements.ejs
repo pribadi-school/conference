@@ -1,0 +1,15 @@
+<h1 class="h1">Announcements</h1>
+<% for (const a of news) { %>
+  <article class="announcement card rv">
+    <span class="announcement-date"><%= a.pinned ? 'Pinned · ' : '' %><%= a.date %> · Committee</span>
+    <strong class="announcement-title"><%= a.title %></strong>
+    <span class="announcement-body"><%= a.body %></span>
+  <% if (!a.read_at) { %>
+    <form method="post" action="/announcements/<%= a.id %>/read">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <button class="edit-plan btn">Mark as read</button>
+    </form>
+  <% } %>
+</article>
+<% } %>
+<% if (!news.length) { %><p>No announcements yet.</p><% } %>

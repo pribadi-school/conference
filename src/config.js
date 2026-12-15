@@ -17,7 +17,7 @@ function config(env = process.env) {
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw Error('Set both Google OAuth credentials')
   }
   return {
-    port, production, trustProxy, baseUrl: base.origin, secure: base.protocol === 'https:',
+    port, production, trustProxy, uploadDir: env.UPLOAD_DIR, chair: env.CHAIR_NAME, baseUrl: base.origin, secure: base.protocol === 'https:',
     secret: env.SESSION_SECRET, clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET,
     admins: new Set((env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean))
   }

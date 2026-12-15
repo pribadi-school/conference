@@ -1,3 +1,4 @@
+const { savePick } = require('./programme')
 const { transaction } = require('./db')
 const { schoolAccount } = require('./google')
 
@@ -14,7 +15,7 @@ async function access(db, id, admins) {
     speaker: Boolean(user.isSpeaker) && schoolAccount(user), participant: Boolean(user.isParticipant) }
 }
 
-async function login(pool, person, portal, admins) {
+async function login(pool, person, portal, admins, picks = []) {
   return transaction(pool, async db => {
     const { sub, email, name, hd } = person
     if (portal === 'speaker') {
@@ -33,6 +34,9 @@ async function login(pool, person, portal, admins) {
     }
     const user = await access(db, id, admins)
     if (!user[portal]) return null
+    if (user.participant) {
+      for (const pick of picks) await savePick(db, id, pick)
+    }
     await audit(db, id, 'login.' + portal)
     return user
   })

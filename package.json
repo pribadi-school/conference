@@ -12,7 +12,8 @@
     "seed": "node scripts/seed.js",
     "set-admin-pin": "node scripts/set-admin-pin.js",
     "test": "node --test test/*.test.js",
-    "cleanup": "node scripts/cleanup.js"
+    "cleanup": "node scripts/cleanup.js",
+    "seed:demo": "node scripts/demo.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

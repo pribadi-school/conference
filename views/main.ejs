@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="/assets/logo/pdsc-icon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrf %>">
+  <title>Pribadi Depok School Conference 2027</title>
+  <link rel="stylesheet" href="/assets/shared.css">
+  <link rel="stylesheet" href="/assets/main.css">
+  <script defer src="/assets/conference.js"></script>
+</head>
+<body>
+
+<div class="landing">
+
+<div role="status" aria-label="Loading" class="splash">
+  <div aria-hidden="true" class="splash-bg"></div>
+  <div class="splash-content">
+    <div id="setSpl">
+      <img src="/assets/logo/pdsc-h-white.png" alt="Pribadi Depok School Conference 2027" class="splash-image">
+      <div class="shine-clip shinebox" aria-hidden="true"><span class="shine-band"></span></div>
+    </div>
+    <div class="splash-fade"><div class="loader-track"><div class="loader-bar"></div></div></div>
+    <span class="splash-fade"><span class="splash-slogan">We Don't Just Teach, We Inspire!</span></span>
+  </div>
+</div>
+
+
+<canvas id="setCanvas" aria-hidden="true" class="sky"></canvas>
+
+<header>
+  <div class="masthead">
+    <a href="#top" aria-label="PDSC 2027 — home" class="brand"><img id="setHdr" src="/assets/logo/pdsc-h-white.png" alt="Pribadi Depok School Conference 2027"></a>
+    <nav class="nav-list navlinks" aria-label="Main">
+      <a href="#about">About</a>
+      <a href="#keynotes">Keynotes</a>
+      <a href="#programme">Programme</a>
+      <a href="#how">How to join</a>
+      <a href="#faq">FAQ</a>
+      <a class="sign-up btn" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : "Register free" %></a>
+    </nav>
+    <button class="nav-toggle burger" type="button" aria-label="Open menu" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+    </button>
+  </div>
+
+    <nav hidden class="mobile-nav sA" aria-label="Mobile">
+      <% for (const l of sections.slice(1)) { %>
+        <a href="<%= l.href %>" class="mobile-link"><%= l.label %></a>
+      <% } %>
+      <a class="mobile-link" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : "Register free" %></a>
+    </nav>
+</header>
+
+<nav class="section-nav dots" aria-label="Sections">
+  <% for (const d of sections) { %>
+    <a href="<%= d.href %>" aria-label="<%= d.label %>" title="<%= d.label %>" class="dot-link">
+      <span></span>
+    </a>
+  <% } %>
+</nav>
+
+<main class="landing-content">
+<!-- HERO -->
+<section id="top" class="hero snap">
+  <p class="hero-kicker in">
+    <span class="hero-rule"></span>Sekolah Pribadi Depok presents
+  </p>
+  <h1 class="hero-heading in d1">Pribadi Depok School Conference <span class="hero-year">2027</span></h1>
+  <p class="slogan in d2">We Don't Just Teach, We Inspire!</p>
+  <div class="event-tags in d2">
+    <span class="date-tag">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9FD0FF" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>1–4 February 2027</span>
+    <span class="online-tag">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9FD0FF" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"></rect><path d="M10 9l5 3-5 3z"></path></svg>Online</span>
+
+  </div>
+  <div class="hero-actions in d3">
+    <a class="google-cta btn" href="<%= registered ? "/participant/dashboard" : "/login" %>">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"></path><path fill="#34A853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.6H2.2v2.8A11 11 0 0 0 12 23z"></path><path fill="#FBBC05" d="M5.8 14a6.6 6.6 0 0 1 0-4.2V7H2.2a11 11 0 0 0 0 9.8z"></path><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7l3.6 2.8C6.7 7.2 9.1 5.4 12 5.4z"></path></svg>
+      <%= registered ? "My dashboard" : "Register free with Google" %></a>
+    <a class="programme-cta btn" href="#programme">View programme</a>
+  </div>
+  <div class="countdown in d4">
+    <% for (const c of ['Days','Hours','Min','Sec']) { %>
+      <div class="time-unit">
+        <div class="time-number"><span data-clock>00</span></div>
+        <div class="time-label"><%= c %></div>
+      </div>
+    <% } %>
+    <span class="countdown-note">until opening<br><strong class="opening-date">Mon, 1 Feb · 09.00 WIB</strong></span>
+  </div>
+</section>
+
+<!-- STATS -->
+<section aria-label="Conference at a glance" class="stats">
+  <div class="stats-inner">
+    <% for (const s of stats) { %>
+      <div class="stat rv">
+        <span class="stat-number"><%= s.n %></span>
+        <span class="stat-title"><%= s.l %></span>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="about snap">
+  <div class="about-heading rv">
+    <p class="about-label">About the conference</p>
+    <h2 class="about-title">Four days of learning from educators who teach every day.</h2>
+  </div>
+  <div class="about-copy rv">
+    <p class="about-first">Since 1995, Sekolah Pribadi Depok has believed that great schools are built by teachers who keep learning. In February 2027 we open our classrooms to everyone — online and free of charge.</p>
+    <p class="about-last">Every session is led by a teacher or school leader of Sekolah Pribadi Depok, from elementary to high school, sharing practice that works in real classrooms. Choose the sessions that matter to you and join live online.</p>
+  </div>
+</section>
+
+<!-- KEYNOTES -->
+<section id="keynotes" class="keynotes snap">
+  <div class="keynote-header rv">
+    <div class="keynote-heading">
+      <p class="keynote-label">Keynote speakers</p>
+      <h2 class="keynote-title">One keynote to open each day.</h2>
+    </div>
+    <p class="keynote-note">Every morning at 09.15 WIB. <%= tabs.every(t => t.keynote?.title.endsWith("to be announced")) ? "Keynote titles will be announced soon." : "" %></p>
+  </div>
+  <% if (!tabs.some(t => t.keynote)) { %><p>Keynote speakers will be announced soon.</p><% } %>
+  <div class="keynote-grid">
+    <% for (const t of tabs) { if (!t.keynote) continue; const k = t.keynote.people[0]; %>
+      <div class="keynote-wrap rv"><article class="keynote-card tilt">
+        <div class="keynote-day">
+          <span><%= t.label %> · <%= t.weekday %></span><span><%= t.day %> Feb</span>
+        </div>
+        <button class="keynote-photo btn" type="button" data-event="<%= t.keynote.id %>" aria-label="<%= "View bio of " + k.name %>">
+          <% if (k.photo) { %><img src="<%= k.photo %>" alt="" class="portrait"><% } %>
+          <% if (!k.photo) { %><span class="keynote-initials"><%= k.ini %></span><% } %>
+        </button>
+        <div class="keynote-info">
+          <h3 class="keynote-name"><button type="button" class="name-link" data-event="<%= t.keynote.id %>"><%= k.name %></button></h3><button class="bio-link btn" type="button" data-event="<%= t.keynote.id %>">View bio</button>
+          <span class="keynote-role"><%= k.role %></span>
+          <span class="keynote-talk"><%= t.keynote.title %> · 09.15–10.00 WIB</span>
+        </div>
+      </article></div>
+    <% } %>
+  </div>
+</section>
+
+<!-- PROGRAMME -->
+<section id="programme" class="programme snap">
+  <div class="programme-inner">
+    <div class="programme-heading rv">
+      <div class="programme-copy">
+        <p class="programme-label">Programme · tentative</p>
+        <h2 class="programme-title">40 sessions. Pick the ones you want.</h2>
+        <p class="programme-note">Each session runs 25 minutes, followed by a 5-minute break. <%= hasTitles ? "" : "Session titles will be announced soon." %></p>
+      </div>
+      <div class="plan-summary">
+        <span class="plan-label">Your plan</span>
+        <span class="plan-count"><span data-plan-count><%= planCount %></span> <span class="plan-total">/ 20 for certificate</span></span>
+        <span class="plan-note" aria-live="polite"><%= planNote %></span>
+      </div>
+    </div>
+    <div role="tablist" aria-label="Conference day" class="day-tabs">
+      <% for (const t of tabs) { %>
+        <button class="btn" role="tab" type="button" aria-selected="<%= t.day === 1 %>" data-tab="<%= t.day %>">
+          <span class="day-label"><%= t.label %></span>
+          <span class="day-date"><%= t.date %></span>
+        </button>
+      <% } %>
+    </div>
+    <% for (const t of tabs) { %>
+    <ol class="talks sA" data-panel="<%= t.day %>" <%= t.day === 1 ? "" : "hidden" %>>
+      <% if (!t.sessions.length) { %><li class="slot">The programme will be announced soon.</li><% } %>
+      <% for (const r of t.sessions.length ? schedule(t) : []) { %>
+        <li class="slot row">
+          <span class="slot-time"><%= r.time %></span>
+          <% if (r.isPause) { %>
+            <span class="slot-pause"><%= r.title %></span>
+          <% } %>
+          <% if (!r.isPause) { %>
+            <span class="slot-content">
+              <span class="slot-meta">
+                <span class="badge <%= r.isKeynote ? "keynote" : "" %>"><%= r.badge %></span><% if (r.lang) { %><span title="<%= r.langFull %>" class="language"><%= r.lang %></span><% } %>
+              </span>
+              <button class="speaker-link btn" type="button" data-event="<%= r.id %>">
+                <span class="portraits"><% for (const a of r.people) { %><span><% if (a.photo) { %><img src="<%= a.photo %>" alt="" class="mini-photo"><% } %><% if (!a.photo) { %><span class="mini-initials"><%= a.ini %></span><% } %></span><% } %></span>
+                <strong class="speaker-name"><%= r.speaker %></strong>
+              </button>
+              <span class="talk-title"><%= r.title %></span>
+            </span>
+            <% if (r.isKeynote) { %>
+              <span class="required">Required</span>
+            <% } %>
+            <% if (!r.isKeynote) { %>
+              <button class="btn" type="button" aria-pressed="<%= r.picked %>" data-plan="<%= r.id %>"><%= r.picked ? "Added ✓" : "+ Add to my plan" %></button>
+            <% } %>
+          <% } %>
+        </li>
+      <% } %>
+    </ol>
+    <% } %>
+  </div>
+</section>
+
+<!-- HOW -->
+<section id="how" class="join snap">
+  <div class="join-heading rv">
+    <p class="join-label">How to join</p>
+    <h2 class="join-title">From sign-in to certificate in five steps.</h2>
+  </div>
+  <ol class="join-steps">
+    <% for (const st of steps) { %>
+      <li class="step rv"><div class="step-card tilt">
+        <span class="step-number">STEP <%= st.n %></span>
+        <strong class="step-title"><%= st.t %></strong>
+        <span class="step-copy"><%= st.d %></span>
+      </div></li>
+    <% } %>
+  </ol>
+  <div class="certificate rv">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#9FD0FF" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="9" r="6"></circle><path d="M9 14.5L7.5 22l4.5-2.5 4.5 2.5L15 14.5"></path><path d="M9.5 9l1.8 1.8L14.8 7.3"></path></svg>
+    <div class="certificate-copy">
+      <strong class="certificate-title">Conference certificate</strong>
+      <span class="certificate-note">Attend at least 5 sessions each day — that day's keynote included — for 20 sessions across the four days. Your certificate of participation then appears in your dashboard, ready to download.</span>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="faq snap">
+  <h2 class="faq-title rv">Frequently asked questions</h2>
+  <div class="questions">
+    <% for (const f of faqs) { %>
+      <details class="question rv">
+        <summary class="summary"><%= f.q %><span aria-hidden="true" class="plus">+</span></summary>
+        <p class="answer"><%= f.a %></p>
+      </details>
+    <% } %>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta snap">
+  <p class="cta-label rv">Stay tuned</p>
+  <h2 class="cta-title rv">Be part of this magnificent event.</h2>
+  <p class="cta-copy rv">Free, online, and open to everyone. Sign in with your Google account and start building your programme.</p>
+  <a class="cta-button btn rv" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : "Register free" %>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</section>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img src="/assets/logo/pdsc-h-white.png" alt="Pribadi Depok School Conference 2027" class="footer-logo">
+      <span class="footer-tagline">We Don't Just Teach, We Inspire!</span>
+    </div>
+    <div class="footer-details">
+      <span>Pribadi Depok School Conference 2027 · Depok, Indonesia</span>
+      <span>1–4 February 2027 · Online</span>
+      <a href="/speaker">Speaker portal</a>
+    </div>
+  </div>
+</footer>
+<dialog aria-label="Speaker details"></dialog>
+<p class="toast" role="status" hidden></p>
+</main>
+</div>
+
+</body>
+</html>

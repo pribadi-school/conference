@@ -1,0 +1,40 @@
+<% if (standalone) { %><!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="/assets/logo/pdsc-icon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrf %>">
+  <title>Session · PDSC 2027</title>
+  <link rel="stylesheet" href="/assets/shared.css">
+  <link rel="stylesheet" href="/assets/main.css">
+  <script defer src="/assets/conference.js"></script>
+</head>
+<body>
+<main class="standalone"><% } %>
+    <div class="detail-panel">
+      <div class="detail-top">
+        <span class="detail-label"><%= talk.meta %> · <%= "Day " + talk.day + " · " + talk.time + " WIB" %></span>
+        <a href="/#programme" class="detail-close btn" data-action="closeSpk" aria-label="Close">×</a>
+      </div>
+      <div class="detail-body">
+        <% for (const p of talk.people) { %>
+          <div class="profile-row">
+            <span class="profile-photo"><% if (p.photo) { %><img src="<%= p.photo %>" alt="<%= p.name %>" class="face"><% } %><% if (!p.photo) { %><span class="profile-initials"><%= p.ini %></span><% } %></span>
+            <div class="profile-info">
+              <strong class="profile-name"><%= p.name %></strong>
+              <span class="profile-role"><%= p.role %></span>
+              <p class="profile-bio"><%= p.bio %></p>
+            </div>
+          </div>
+        <% } %>
+        <div class="talk-info">
+          <span class="talk-label">Session</span>
+          <strong class="talk-name"><%= talk.title %></strong>
+          <p class="talk-abstract"><%= talk.abstract %></p>
+        </div>
+      </div>
+    </div>
+<% if (standalone) { %></main>
+</body>
+</html><% } %>

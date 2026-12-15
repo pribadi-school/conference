@@ -1,0 +1,24 @@
+<div class="watch-heading"><span class="watch-label cap">One broadcast per day</span><h1 class="h1">Watch live</h1></div>
+<div class="broadcasts">
+  <% for (const s of streams) { %>
+    <div class="broadcast rv"><div class="stream tilt card">
+      <span class="play"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h20v12H2zM10 9l5 3-5 3z"></path></svg></span>
+      <strong class="stream-day"><%= s.day %></strong>
+      <span class="stream-time"><%= s.date %> · 09.00–16.05 WIB</span>
+      <% if (s.video) { %>
+      <button class="stream-link btn" data-video="<%= s.video %>">Watch here</button>
+      <a href="https://www.youtube.com/watch?v=<%= s.video %>" target="_blank" rel="noopener">Open YouTube Live ↗</a>
+    <% } else { %><span class="stream-time">Link coming soon</span><% } %>
+    </div></div>
+  <% } %>
+</div>
+<div id="player"></div>
+<section class="attendance card rv">
+  <div class="attendance-head"><strong class="attendance-title">Confirm attendance</strong><span class="attendance-description">The code appears on screen during each session.</span></div>
+  <div class="attendance-fields">
+    <label class="attendance-session lbl">Session<select class="fld" disabled><% for (const o of rows) { %><option value="<%= o.id %>">Day <%= o.day %> · <%= o.meta %></option><% } %></select></label>
+    <label class="attendance-input lbl">Attendance code<input class="attendance-code fld" disabled placeholder="INSPIRE-07" autocomplete="off"></label>
+    <button class="confirm btn" type="button" disabled>Confirm</button>
+  </div>
+  <p class="attendance-description">Code entry will open during the broadcast.</p>
+</section>
