@@ -2,6 +2,7 @@ const { participantCertificate,speakerCertificate,speakerCandidates,enqueueCerti
 const { downloadCertificate } = require('./certificate-pdf')
 const { transaction } = require('./db')
 const { audit } = require('./accounts')
+const { lockRoster, addRosterSpeaker } = require('./speaker-roster')
 const { EditError } = require('./speaker-content')
 const { saveQuestion } = require('./daily')
 const { photoRoot,keyPattern } = require('./speaker-photos')
@@ -85,14 +86,14 @@ function committeeRoutes(app,pool,settings) {
     const displayName=text(req.body,'name',255)
     const field=text(req.body,'field',255)
     if (!displayName) throw new EditError('Enter the speaker’s name.')
-    await db.execute(`INSERT INTO conference_settings VALUES ('roster_counter','0')
-      ON DUPLICATE KEY UPDATE setting_key=setting_key`)
-    const [[{id}]]=await db.query('SELECT COALESCE(MAX(id),0)+1 AS id FROM speakers')
-    await db.execute('INSERT INTO speakers (id,display_name,field) VALUES (?,?,?)',[id,displayName,field||null])
+    await lockRoster(db)
+    const id=await addRosterSpeaker(db,displayName,field||null)
     if (req.body.email) await rosterInvite(db,id,{email:req.body.email,active:'1'})
   }))
-  app.post('/admin/roster/:id',write('roster.save',()=>'/admin/submissions?saved=1',
-    (db,req)=>rosterInvite(db,integer(req.params.id),req.body)))
+  app.post('/admin/roster/:id',write('roster.save',()=>'/admin/submissions?saved=1',async (db,req)=>{
+    await lockRoster(db)
+    await rosterInvite(db,integer(req.params.id),req.body)
+  }))
   app.post('/admin/programme/:id/edit',write('programme.edit',req=>pageUrl('programme',req),
     (db,req)=>programmeEdit(db,integer(req.params.id),req.body)))
   app.post('/admin/programme/:id/move',write('programme.move',req=>pageUrl('programme',req),

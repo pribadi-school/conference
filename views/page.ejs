@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#06112a">
   <title>Pribadi Depok School Conference 2027</title>
+  <link rel="stylesheet" href="<%= asset('shared.css') %>">
   <link rel="stylesheet" href="<%= asset('site.css') %>">
 </head>
 <body>
   <main>
     <header>
-      <a href="/" aria-label="Conference home"><img src="/assets/logo/pdsc-h-white.png" alt="PDSC 2027"></a>
+      <a href="/" aria-label="Conference home"><%- include('brand') %></a>
       <h1>Pribadi Depok<br>School Conference <span>2027</span></h1>
       <p>We Don’t Just Teach, We Inspire!</p>
       <p class="date">1–4 February 2027 · Online</p>
@@ -19,7 +20,7 @@
       <% if (screen === 'login') { %>
         <h2><%= {speaker:'Speaker portal',admin:'Committee access'}[portal] %></h2>
         <p><%= {
-          speaker:'Use your invited @pribadidepok.sch.id school account.',
+          speaker:'Use your @pribadidepok.sch.id school account.',
           admin:'Use your committee Google account, then enter your personal PIN.'
         }[portal] %></p>
         <% if (enabled) { %>

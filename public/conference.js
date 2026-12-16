@@ -12,20 +12,8 @@ function notify(message) {
   notify.timeout = setTimeout(() => { toast.hidden = true }, 5000)
 }
 
-function reveal() {
-  if (!window.IntersectionObserver || reduced.matches) return
-  document.documentElement.classList.add('animate')
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      const el = entry.target
-      const index = Array.from(el.parentElement.children).indexOf(el)
-      el.style.transitionDelay = Math.min(index, 5) * 0.12 + 's'
-      el.classList.add('on')
-      observer.unobserve(el)
-    }
-  })
-  all('.rv').forEach(el => observer.observe(el))
+function tiltCards() {
+  if (reduced.matches) return
   if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return
   for (const el of all('.tilt')) {
     el.addEventListener('pointermove', event => {
@@ -52,22 +40,6 @@ function decorate() {
   }
   const assets = one('script[data-three]')?.dataset
   if (assets) script(assets.three, () => script(assets.scene))
-}
-
-function splash() {
-  if (location.hash || reduced.matches || window.scrollY) return
-  const logo = one('#setSpl')
-  const target = one('#setHdr')
-  landing.classList.add('wait')
-  setTimeout(() => {
-    const a = logo.getBoundingClientRect()
-    const b = target.getBoundingClientRect()
-    landing.classList.add('flying')
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      logo.style.transform = 'translate(' + (b.x-a.x) + 'px,' + (b.y-a.y) + 'px) scale(' + b.width/a.width + ')'
-    }))
-  }, 1900)
-  setTimeout(() => landing.classList.remove('wait', 'flying'), 2980)
 }
 
 function navigation() {
@@ -243,11 +215,10 @@ if (one('.query') && !one('.admin')) {
   setHint()
   compact.addEventListener('change', setHint)
 }
-if (landing) splash()
 navigation()
 countdown()
 programme()
-reveal()
+tiltCards()
 if (window.requestIdleCallback) requestIdleCallback(decorate, { timeout:1200 })
 else setTimeout(decorate, 200)
 

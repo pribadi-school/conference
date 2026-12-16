@@ -14,24 +14,11 @@
 
 <div class="landing">
 
-<div role="status" aria-label="Loading" class="splash">
-  <div aria-hidden="true" class="splash-bg"></div>
-  <div class="splash-content">
-    <div id="setSpl">
-      <img src="/assets/logo/pdsc-h-white.png" alt="Pribadi Depok School Conference 2027" class="splash-image">
-      <div class="shine-clip shinebox" aria-hidden="true"><span class="shine-band"></span></div>
-    </div>
-    <div class="splash-fade"><div class="loader-track"><div class="loader-bar"></div></div></div>
-    <span class="splash-fade"><span class="splash-slogan">We Don't Just Teach, We Inspire!</span></span>
-  </div>
-</div>
-
-
 <canvas id="setCanvas" aria-hidden="true" class="sky"></canvas>
 
 <header>
   <div class="masthead">
-    <a href="#top" aria-label="PDSC 2027 — home" class="brand"><img id="setHdr" src="/assets/logo/pdsc-h-white.png" alt="Pribadi Depok School Conference 2027"></a>
+    <a href="#top" aria-label="PDSC 2027 — home" class="brand"><%- include('brand') %></a>
     <nav class="nav-list navlinks" aria-label="Main">
       <a href="#about">About</a>
       <a href="#keynotes">Keynotes</a>
@@ -258,7 +245,7 @@
 <footer class="footer">
   <div class="footer-inner">
     <div class="footer-brand">
-      <img src="/assets/logo/pdsc-h-white.png" alt="Pribadi Depok School Conference 2027" class="footer-logo">
+      <%- include('brand') %>
       <span class="footer-tagline">We Don't Just Teach, We Inspire!</span>
     </div>
     <div class="footer-details">

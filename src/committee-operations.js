@@ -136,7 +136,7 @@ async function rosterInvite(db,id,body) {
     await db.execute('UPDATE speaker_allowlist SET active=0,speaker_id=NULL WHERE email=?',[old.email])
     return
   }
-  if (!/^[\w.+-]+@pribadidepok\.sch\.id$/.test(email)) throw new EditError('Enter an invited school Google email.')
+  if (!/^[\w.+-]+@pribadidepok\.sch\.id$/.test(email)) throw new EditError('Enter a school Google email.')
   const [[existing]] = await db.execute('SELECT speaker_id FROM speaker_allowlist WHERE email=? FOR UPDATE',[email])
   if (existing?.speaker_id && existing.speaker_id!==id) throw new EditError('This email is already linked to another speaker.',409)
   if (old && old.email!==email) await db.execute('UPDATE speaker_allowlist SET active=0,speaker_id=NULL WHERE email=?',[old.email])

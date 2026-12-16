@@ -18,7 +18,7 @@ async function redeem(pool,settings,uid,body) {
   return transaction(pool,async db=>{
     const [[profile]] = await db.execute('SELECT certificate_name FROM participant_profiles WHERE user_id=? FOR UPDATE',[uid])
     if (!profile) return fail(403,'Complete registration before confirming attendance.')
-    const [[flag]] = await db.execute("SELECT setting_value FROM conference_settings WHERE setting_key='codes_enabled' FOR SHARE")
+    const [[flag]] = await db.execute("SELECT setting_value FROM conference_settings WHERE setting_key='codes_enabled' LOCK IN SHARE MODE")
     if (flag?.setting_value==='0') return fail(403,'Attendance code entry is currently paused.')
     await db.execute(`INSERT INTO attendance_attempts VALUES (?,UTC_TIMESTAMP(),0)
       ON DUPLICATE KEY UPDATE user_id=user_id`,[uid])
@@ -36,8 +36,8 @@ async function redeem(pool,settings,uid,body) {
       return fail(422,'Choose a session and enter the 10-character code shown during the broadcast.')
     }
     const [[slot]] = await db.execute(`SELECT s.kind,sl.day_id FROM sessions s
-      JOIN programme_slots sl ON sl.id=s.slot_id WHERE s.id=? FOR SHARE`,[sessionId])
-    const [[active]] = await db.execute('SELECT * FROM session_codes WHERE session_id=? FOR SHARE',[sessionId])
+      JOIN programme_slots sl ON sl.id=s.slot_id WHERE s.id=? LOCK IN SHARE MODE`,[sessionId])
+    const [[active]] = await db.execute('SELECT * FROM session_codes WHERE session_id=? LOCK IN SHARE MODE',[sessionId])
     const [[{ now }]] = await db.query('SELECT UTC_TIMESTAMP(6) AS now')
     if (!slot || !windowOpen(active,now)) return fail(422,'The code window for this session is not open.')
     if (!timingSafeEqual(Buffer.from(codeHash(code)),Buffer.from(active.code_hash))) {

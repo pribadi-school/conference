@@ -1,6 +1,7 @@
 const { readFile } = require('node:fs/promises')
 const path = require('node:path')
 const { cli, transaction } = require('../src/db')
+const { lockRoster } = require('../src/speaker-roster')
 
 async function seed(pool, filename = path.resolve(__dirname, '../data/sample.json')) {
   const data = JSON.parse(await readFile(filename, 'utf8'))
@@ -8,13 +9,15 @@ async function seed(pool, filename = path.resolve(__dirname, '../data/sample.jso
     throw Error('Expected four days with one keynote and ten talks each')
   }
   return transaction(pool, async db => {
+    await lockRoster(db)
     const [existing] = await db.query('SELECT id FROM conference_days LIMIT 1 FOR UPDATE')
     if (existing.length) {
       console.log('Programme already initialized. No changes made.')
       return
     }
     let session = 0
-    let speaker = 0
+    const [[{lastSpeaker}]] = await db.query('SELECT COALESCE(MAX(id),0) AS lastSpeaker FROM speakers')
+    let speaker = lastSpeaker
     for (const [day, talks] of data.days.entries()) {
       await db.execute('INSERT INTO conference_days VALUES (?,?)', [day + 1, '2027-02-0' + (day + 1)])
       const rows = [['09.15–10.00', ...data.keynotes[day]], ...talks]
@@ -32,7 +35,7 @@ async function seed(pool, filename = path.resolve(__dirname, '../data/sample.jso
         }
       }
     }
-    if (speaker !== 52) throw Error('Expected 48 session speakers and four keynotes')
+    if (speaker - lastSpeaker !== 52) throw Error('Expected 48 session speakers and four keynotes')
     console.log('Seeded 4 days, 44 events and 52 educators')
   })
 }

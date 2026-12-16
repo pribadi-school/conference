@@ -12,7 +12,7 @@ The Daily Challenge shares a check-in, a 6×6 Sudoku and two quiz questions betw
 
 ## Local setup
 
-Use MySQL 8 and Node.js with npm. The compatibility minimum is Node 20.19. Prefer a supported LTS release for new installations.
+Use MySQL 8 or MariaDB 10.11, and Node.js with npm. The compatibility minimum is Node 20.19. Prefer a supported LTS release for new installations.
 
 1. Create a clean UTF-8 database and assign a dedicated user with schema and data permissions on that database.
 2. Run `npm ci`. Copy `.env.example` to `.env` and set `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `DB_HOST`. Use `DB_SOCKET` for a local socket if needed. Generate a random `SESSION_SECRET` with `openssl rand -hex 32`.
@@ -35,7 +35,7 @@ Both programme seeds are transactional and leave an existing programme unchanged
 
 Use the same origin in `BASE_URL`. The committee uses the first callback. See [DEPLOY.md](DEPLOY.md) for speaker and committee provisioning.
 
-The speaker portal opens at `/speaker`. The allowlist entry needs a roster link in `speaker_allowlist.speaker_id` for editing. The default local guide directory is `tmp/speaker-guide`. Configure private photo storage with `UPLOAD_DIR` and a guide directory with `SPEAKER_GUIDE_DIR` for production.
+Speakers register at `/speaker` using their school Google account. The first sign-in creates their speaker roster entry. The committee can manage speaker access and assign sessions. The default local guide directory is `tmp/speaker-guide`. Configure private photo storage with `UPLOAD_DIR` and a guide directory with `SPEAKER_GUIDE_DIR` for production.
 
 ## Tests
 

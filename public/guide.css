@@ -1,3 +1,4 @@
 #tl > div:nth-child(5),
 #tl > div:nth-child(6) { color:#06112a }
 #slides .mock .tx li.dim { opacity:1;color:#506486 }
+.rv { opacity:1!important;transform:none!important;transition:none!important }

@@ -1,14 +1,8 @@
-html{scroll-behavior:smooth;scroll-snap-type:y proximity;scroll-padding-top:72px}
+html{scroll-snap-type:y proximity;scroll-padding-top:72px}
 body{margin:0;background:#06112A}
 a{color:#9FD0FF;text-decoration:none}a:hover{color:#FFFFFF}
 .snap{scroll-snap-align:start}
-@keyframes up{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
-@keyframes swapA{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-@keyframes swapB{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.in{animation:up 1.6s cubic-bezier(.16,.8,.2,1) both}.d1{animation-delay:.25s}.d2{animation-delay:.5s}.d3{animation-delay:.75s}.d4{animation-delay:1s}
-.rv{opacity:0;transform:translateY(34px);transition:opacity 1.3s cubic-bezier(.16,.8,.2,1),transform 1.3s cubic-bezier(.16,.8,.2,1)}.rv.on{opacity:1;transform:none}
 .tilt{position:relative;transition:transform .5s cubic-bezier(.16,.8,.2,1),border-color .9s;transform-style:preserve-3d;will-change:transform}.tilt::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.16),transparent 55%);opacity:0;transition:opacity .6s}.tilt:hover::after{opacity:1}
-.sA{animation:swapA 1s cubic-bezier(.16,.8,.2,1) both}.sB{animation:swapB 1s cubic-bezier(.16,.8,.2,1) both}
 .btn{transition:transform .6s cubic-bezier(.16,.8,.2,1),box-shadow .6s,background-color .6s,color .6s}.btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(64,150,255,.3)}
 .card{transition:transform .9s cubic-bezier(.16,.8,.2,1),border-color .9s}.card:hover{transform:translateY(-5px);border-color:rgba(159,208,255,.5)}
 .row{transition:background-color .6s}.row:hover{background-color:rgba(159,208,255,.06)}
@@ -16,17 +10,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 :focus-visible{outline:2px solid #9FD0FF;outline-offset:3px}
 @media (max-width:880px){.navlinks{display:none!important}.burger{display:inline-flex!important}.dots{display:none!important}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@keyframes shine{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(320%) skewX(-18deg)}}@keyframes grow{from{width:0}to{width:100%}}@keyframes logoIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
-.splash{transition:opacity 1s ease,visibility 1s}.splash.out{opacity:0;visibility:hidden}.shinebox{-webkit-mask:url(/assets/logo/pdsc-h-white.png) center/contain no-repeat;mask:url(/assets/logo/pdsc-h-white.png) center/contain no-repeat}.wait .in{animation-play-state:paused}
 
 .landing { position: relative; font-family: Inter, system-ui, sans-serif; color: #E6EDF8; background: #06112A; overflow-x: clip }
-.splash-content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px }
-.splash-image { display: block; width: 100%; height: auto }
-.shine-clip { position: absolute; inset: 0; overflow: hidden }
-.shine-band { position: absolute; top: -10%; bottom: -10%; left: 0; width: 35%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(159,208,255,.95), rgba(255,255,255,0)); animation: shine 1.3s .35s ease-in-out both }
-.loader-track { width: min(200px, 46vw); height: 3px; border-radius: 3px; background: rgba(159,208,255,.18); overflow: hidden }
-.loader-bar { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #2F8CFF, #9FD0FF); animation: grow 1.7s cubic-bezier(.45,0,.2,1) both }
-.splash-slogan { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: .04em; color: #A9CBF5 }
 .sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none }
 .masthead { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px }
 .brand { display: flex; align-items: center }
@@ -143,18 +128,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 .footer { border-top: 1px solid rgba(159,208,255,.14); background: #040C1F }
 .footer-inner { max-width: 1240px; margin: 0 auto; padding: 48px clamp(20px, 4vw, 56px); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 28px }
 .footer-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 18px }
-.footer-logo { height: 58px; width: auto }
 .footer-tagline { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: 18px; color: #DCE7FA }
 .footer-details { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #9DB5DA }
-.splash { display:none;position:fixed;inset:0;z-index:300 }
-.wait .splash { display:block }
-.splash-bg { position:absolute;inset:0;background:radial-gradient(900px 600px at 50% 40%,#0D3A7A 0%,#06112A 70%);transition:opacity .9s ease }
-.splash-fade { transition:opacity .35s ease }
-#setSpl { position:relative;width:min(460px,78vw);transform-origin:0 0;animation:logoIn 1.1s cubic-bezier(.16,.8,.2,1) both }
-.flying .splash-bg,.flying .splash-fade,.wait #setHdr { opacity:0 }
-.flying .splash { pointer-events:none }
-.flying #setSpl { animation:none;transition:transform 1s cubic-bezier(.65,0,.25,1) }
-#setHdr { height:44px;width:auto }
 .landing header { position:fixed;top:0;left:0;right:0;z-index:30;box-sizing:border-box;padding:22px clamp(20px,4vw,56px);border-bottom:1px solid transparent;transition:padding .7s cubic-bezier(.16,.8,.2,1),background-color .7s,border-color .7s }
 .landing header.scrolled,.landing header:has([aria-expanded=true]) { background:rgba(6,17,42,.86);backdrop-filter:blur(14px);padding-block:10px;border-color:#9fd0ff24 }
 .mobile-nav { max-height:65svh;overflow:auto }
@@ -180,7 +155,6 @@ details[open] .plus { transform:rotate(45deg) }
   .speaker-name { overflow-wrap:anywhere;min-width:0 }
 }
 @media(max-width:520px) {
-  #setHdr { width:min(222px,65vw);height:auto }
   .time-unit { min-width:0;flex:1;padding:10px 4px }
   .time-number { font-size:24px }
   .countdown-note { width:100% }
@@ -190,7 +164,6 @@ details[open] .plus { transform:rotate(45deg) }
   .hero-heading { font-size:clamp(36px,10.6vw,48px) }
   .hero-actions a { width:100%;justify-content:center;text-align:center;box-sizing:border-box }
   .slot-time { flex-basis:auto }
-  .footer-logo { max-width:100%;height:auto }
   .plan-summary { min-width:0;box-sizing:border-box;width:100% }
 }
 .committee-banner { position:relative;z-index:2;margin:0;padding:14px 24px;background:#0d3777;color:white;text-align:center;font-size:14px }

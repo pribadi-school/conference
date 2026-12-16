@@ -141,19 +141,26 @@ test('MySQL and HTTP integration', { skip: !process.env.TEST_DB_NAME }, async t 
     assert.ok(!(await agent.get('/participant/announcements')).text.includes(action))
   })
 
-  await t.test('speaker requires both domain checks and a current allowlist entry', async () => {
+  await t.test('school speakers can register directly and committee access controls still apply', async () => {
     const speaker = async status => agent.get(await callback('/speaker/auth/google')).expect(status)
-    claims.hd = 'pribadidepok.sch.id'
-    await speaker(403)
-    await pool.execute('INSERT INTO speaker_allowlist(email) VALUES (?)', [email])
     claims.hd = 'example.org'
     await speaker(403)
     claims.hd = 'pribadidepok.sch.id'
+    const original = claims
+    claims = { ...claims, email:'outside@example.org' }
+    await speaker(403)
+    claims = original
     await speaker(303)
+    const [[entry]] = await pool.execute('SELECT speaker_id FROM speaker_allowlist WHERE email=?',[email])
+    assert.ok(entry.speaker_id)
+    await agent.get('/speaker/profile').expect(200,/Save profile/)
+    await speaker(303)
+    assert.equal(await count('speakers'),53)
     await agent.get('/speaker').expect(200, /Welcome, outstanding educators/)
     await agent.get('/participant').expect(200, /Welcome to PDSC 2027, Nadia!/)
     await pool.execute('UPDATE speaker_allowlist SET active=0 WHERE email=?', [email])
-    await agent.get('/speaker').expect(200, /invited/)
+    await agent.get('/speaker').expect(200, /Continue with school account/)
+    await speaker(403)
   })
 
   await t.test('PIN setup, role checks, CSRF, lock, rotation and logout', async () => {

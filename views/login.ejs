@@ -19,7 +19,7 @@
     <div class="login-brand in">
       <a href="/" class="back">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Back to conference</a>
-      <img src="/assets/logo/pdsc-h-white.png" alt="Pribadi Depok School Conference 2027" class="login-logo">
+      <%- include('brand') %>
       <h1 class="login-title">Pribadi Depok School Conference <span class="login-year">2027</span></h1>
       <p class="login-tagline">We Don't Just Teach, We Inspire!</p>
       <p class="login-date">1–4 February 2027 · Online</p>
@@ -33,7 +33,7 @@
       <% } else { %>
       <div class="login-intro">
         <h2 class="login-heading"><%= school ? "Speaker portal" : "Register free" %></h2>
-        <p class="login-copy"><%= school ? "For teachers of Sekolah Pribadi Depok who speak at PDSC 2027. Sign in with your school Google account." : "Sign in with Google to choose your sessions, watch the conference and earn your certificate." %></p>
+        <p class="login-copy"><%= school ? "Sign in with your school Google account to register as a speaker and complete your profile." : "Sign in with Google to choose your sessions, watch the conference and earn your certificate." %></p>
       </div>
       <% if (enabled) { %>
       <a class="google-button btn" href="<%= school ? "/speaker/auth/google" : "/auth/google" %>">
@@ -42,7 +42,7 @@
       <% } else { %>
         <p role="status">Google sign-in is unavailable in this local preview.</p>
       <% } %>
-      <p class="account-hint"><%= school ? "Only invited school accounts can sign in" : "Any Google account · it takes a few seconds" %></p>
+      <p class="account-hint"><%= school ? "Use your @pribadidepok.sch.id account" : "Any Google account · it takes a few seconds" %></p>
       <p class="privacy"><%= school ? "Need help signing in? Contact the PDSC 2027 committee." : "By signing in you agree that your name and email are used for registration, attendance and certificates." %></p>
       <% } %>
     </div>

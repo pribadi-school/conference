@@ -5,7 +5,7 @@ The public repository contains the runtime code, static branding, anonymous seed
 ## 1. Prepare the host
 
 1. Create the domain `conference.pribadidepok.sch.id` with HTTPS. Keep the app, configuration, Git checkout and private uploads outside the domain’s public document root.
-2. In **MySQL Databases**, create a MySQL 8 database and a dedicated database user. Assign schema migration and read/write permissions on that database only. Record the full cPanel-prefixed names.
+2. In **MySQL Databases**, create a database and a dedicated database user. The app supports MySQL 8 and MariaDB 10.11. Assign schema migration and read/write permissions on that database only. Record the full cPanel-prefixed names.
 3. In **Setup Node.js App**, create a Production app at the root URL of the conference domain. Use application root `conference-app` and startup file `app.js`. Passenger supplies `PORT`. Keep the generated Node environment activation command. The app needs Node 20.19 or newer. [Node’s release list](https://nodejs.org/en/about/previous-releases) marks the requested Node 20 line as end-of-life. Prefer a supported LTS such as Node 26 if offered.
 4. Ensure Bash, rsync and npm are available. In Terminal, save the activation command supplied by cPanel in `~/.conference-node` if Node is unavailable to deployment tasks. Use only the environment activation portion, omitting any trailing change of directory. This file is sourced as shell code. Restrict it to the cPanel user.
 5. In **Git Version Control**, clone `https://github.com/pribadi-school/conference.git` into `~/repositories/conference` and select `main`. Keep this checkout clean. See [cPanel’s Git deployment guide](https://docs.cpanel.net/knowledge-base/web-services/guide-to-git-deployment/).
@@ -39,7 +39,7 @@ Copy `.env.example` to `~/conference-app/.env` once, set permissions to 600 and 
 2. Check the deploy log. Verify `https://conference.pribadidepok.sch.id/healthz` returns HTTP 200 and `{"status":"ok"}`. Check the root page, logo and fonts.
 3. Deployment never seeds automatically. In the activated environment, change to `~/conference-app`. For an approved private programme on a fresh database, run `npm run seed -- "$HOME/private/conference-data.json"` after placing the reviewed JSON there. Leave unconfirmed data off production.
 4. Have each listed admin authenticate through `/admin`. After the pending setup message, run `npm run set-admin-pin -- admin@example.org` with that person’s actual address. Enter and confirm a unique 6–12 digit PIN at the hidden prompts. The hash is tied to the Google account. Changing it invalidates previous unlocks. A database `admin` role also grants access to the PIN step.
-5. Use **Submissions → Speaker profiles and invitations** to link each confirmed school address to its roster entry. Switch off the invitation to revoke speaker access.
+5. School speakers can register at `/speaker`. Use **Submissions → Speaker profiles and access** to manage their accounts. Use **Programme** to assign their sessions.
 6. In **Cron Jobs**, schedule hourly cleanup using the absolute Node path from the activated environment. Replace the example paths with the account’s actual paths. No resident worker is required.
 
 ```sh
@@ -51,7 +51,7 @@ cd /home/ACCOUNT/conference-app && /home/ACCOUNT/nodevenv/conference-app/VERSION
 - Run the deployment migration before serving the new pages. The schedule comes from the programme seed. Speaker profiles and talk descriptions stay private until publication. Do not use the demo publication script on the live site.
 - Choose a session as a guest, sign in, complete registration and check that the plan contains the chosen session and four keynotes. Verify that attendance remains zero. Check the letter signature, share-card PNGs, and read state of announcements.
 
-- Test personal participant sign-in, an invited school speaker, an unlisted school speaker and a personal account trying to enter the speaker portal. Check rejection and sign-out.
+- Test personal participant sign-in, a returning school speaker, a first-time school speaker and a personal account trying to enter the speaker portal. Check rejection and sign-out.
 - Test admin sign-in, incorrect PIN, unlock, lock and PIN rotation. Confirm a refresh or Passenger restart preserves valid sessions. Inspect secure cookies and proxy configuration if a callback loses its session.
 - Confirm `.env`, the checkout, scripts and raw design files are unavailable over HTTP. HTTP request throttles are per Node process. For multiple Passenger processes, configure shared limits at the hosting layer before public traffic.
 - If a deploy fails, pause traffic and check the cPanel log and current revision. A staging failure leaves the previous runtime files in place. Earlier migration statements can still have taken effect. Check `schema_migrations` and correct the cause before retrying.
@@ -60,7 +60,7 @@ cd /home/ACCOUNT/conference-app && /home/ACCOUNT/nodevenv/conference-app/VERSION
 ## Speaker portal
 
 - Set `UPLOAD_DIR` to an absolute directory outside the web root. Give the Passenger user write access. Back up this directory with the database so saved profile and published photos remain available. Verify `node -e "require('sharp')"` in the cPanel Node environment during setup.
-- In `speaker_allowlist`, set each invited email's `speaker_id` to the corresponding roster entry. Session access comes from the assignments in `session_speakers`. An invitation without a roster link allows sign-in and access to the guide while the committee completes the assignment.
+- A first-time speaker with a verified school Google account receives a roster entry. Previously linked accounts retain their roster entries. Disabling an account's speaker access in the committee portal blocks speaker sign-in. Session access follows the assignments in `session_speakers`.
 - Unpack the private speaker guide package outside the web root and set `SPEAKER_GUIDE_DIR` to the resulting directory. Keep `index.html`, `img/`, `en.pdf` and `id.pdf` together. Local development defaults to `tmp/speaker-guide`. The portal serves these files to signed-in speakers.
 - Set `SLIDES_TEMPLATE_URL` when the approved Canva template is available.
 - Verify that a speaker can save a photo and an 80–150-word profile, save a session draft, submit the session and see its revision history. Confirm the two partners share the same session. Use the committee review screen to request a revision, approve a submitted version, then publish the approved revision. Review profile and session publications separately.

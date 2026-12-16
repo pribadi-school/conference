@@ -13,6 +13,33 @@ function toneImage(img, zoom, filter) {
   }
 
 
+function drawShareBrand(g, width, top, school, symbol) {
+  g.save();
+  g.font = '800 36px "Plus Jakarta Sans", sans-serif';
+  const wordmark = 'Pribadi Depok', textWidth = g.measureText(wordmark).width;
+  const schoolWidth = 276, symbolWidth = 77, gap = 24;
+  const total = schoolWidth + symbolWidth + textWidth + 4 * gap;
+  const left = (width - total) / 2, iconLeft = left + schoolWidth + 2 * gap, textLeft = iconLeft + symbolWidth + gap;
+  if (school) {
+    const schoolHeight = schoolWidth * school.height / school.width;
+    g.drawImage(school, left, top + (88 - schoolHeight) / 2, schoolWidth, schoolHeight);
+  }
+  if (symbol) g.drawImage(symbol, iconLeft, top + 7, symbolWidth, symbolWidth * symbol.height / symbol.width);
+  g.fillStyle = '#e83753';
+  g.fillRect(textLeft - 12, top + 4, 2, 82);
+  g.fillStyle = '#fff';
+  g.fillText(wordmark, textLeft, top + 29);
+  g.font = '400 57px Inter, sans-serif';
+  g.fillText('|', left + schoolWidth + 14, top + 60);
+  g.fillStyle = '#a9cbf5';
+  g.font = '600 16px Inter, sans-serif';
+  g.fillText('SCHOOL CONFERENCE', textLeft, top + 53);
+  g.fillStyle = '#f0d488';
+  g.font = '500 25px Inter, sans-serif';
+  g.fillText('2027', textLeft, top + 81);
+  g.restore();
+}
+
 function drawShare(o, done) {
     const story = o.fmt === 'story', W = 1080, H = story ? 1920 : 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -20,8 +47,8 @@ function drawShare(o, done) {
     const bg = g.createLinearGradient(0, 0, W * 0.6, H); bg.addColorStop(0, '#06112A'); bg.addColorStop(0.55, o.accent === 'gold' ? '#0A2A66' : '#0A3F8F'); bg.addColorStop(1, o.accent === 'gold' ? '#1E3F7A' : '#2F8CFF'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 320; i++) { g.fillStyle = 'rgba(159,208,255,' + (Math.random() * 0.55 + 0.1) + ')'; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, Math.random() * 2.4 + 0.6, 0, 6.3); g.fill(); }
     const gold = o.accent === 'gold', ACC = gold ? '#E2BE6A' : '#9FD0FF', cw = story ? 700 : 560, cx = (W - cw) / 2, cy = story ? 400 : 230, strip = 150;
-    const after = (logo, photo) => {
-      if (logo) { const lw = story ? 640 : 560, lh = lw * logo.height / logo.width; g.drawImage(logo, (W - lw) / 2, story ? 140 : 62, lw, lh); }
+    const after = (school, symbol, photo) => {
+      drawShareBrand(g, W, story ? 140 : 62, school, symbol);
       g.save(); rr(cx, cy, cw, cw + strip, 40); g.clip();
       const pg = g.createLinearGradient(cx, cy, cx + cw, cy + cw); pg.addColorStop(0, '#0563AE'); pg.addColorStop(1, '#16407F'); g.fillStyle = pg; g.fillRect(cx, cy, cw, cw);
       if (photo) g.drawImage(photo, cx, cy, cw, cw); else { g.fillStyle = '#FFFFFF'; g.textAlign = 'center'; g.font = '800 220px "Plus Jakarta Sans", sans-serif'; g.fillText(o.initials || '', W / 2, cy + cw / 2 + 78); }
@@ -46,9 +73,13 @@ function drawShare(o, done) {
       g.fillStyle = '#DCEBFF'; g.font = '600 30px Inter, sans-serif'; g.fillText('conference.pribadidepok.sch.id', W / 2, H - (story ? 108 : 38));
       done(c.toDataURL('image/png'));
     };
-    const ready = document.fonts ? document.fonts.ready : Promise.resolve();
-    ready.then(() => { const logo = new Image(); logo.onload = () => { if (!o.photo) return after(logo, null); const ph = new Image(); ph.onload = () => after(logo, ph); ph.onerror = () => after(logo, null); ph.src = o.photo; };
-      logo.onerror = () => after(null, null); logo.src = '/assets/logo/pdsc-h-white.png'; });
+    const load = async src => {
+      if (!src) return null;
+      const image = new Image();
+      image.src = src;
+      try { await image.decode(); return image; } catch { return null; }
+    };
+    Promise.all([load(o.school),load(o.symbol),load(o.photo)]).then(([school,symbol,photo]) => after(school,symbol,photo));
   }
 
 function sharing() {
@@ -97,7 +128,8 @@ function sharing() {
     generate.disabled = true
     generate.textContent = 'Creating…'
     await document.fonts.ready
-    drawShare({ fmt, photo, name: panel.dataset.name, initials: panel.dataset.initials,
+    drawShare({ fmt, photo, school:panel.querySelector('.brand-school').src, symbol:panel.querySelector('.brand-symbol').src,
+      name: panel.dataset.name, initials: panel.dataset.initials,
       role: speaker ? 'PDSC 2027 · SPEAKER' : 'PDSC 2027 · PARTICIPANT',
       label: speaker ? "I'M SPEAKING AT" : "I'M ATTENDING", accent: speaker ? "gold" : undefined }, url => {
       if (current !== revision) return

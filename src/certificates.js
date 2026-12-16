@@ -45,7 +45,7 @@ async function issue(db, settings, uid, kind, name, total = null) {
     VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id`,
   [uid,kind,name,total,flags.signatory_one,flags.signatory_two,randomBytes(16).toString('hex'),settings.baseUrl])
   // A current read returns the winner even if another request issued this type first.
-  const [[certificate]] = await db.execute('SELECT * FROM certificates WHERE user_id=? AND kind=? FOR SHARE',[uid,kind])
+  const [[certificate]] = await db.execute('SELECT * FROM certificates WHERE user_id=? AND kind=? LOCK IN SHARE MODE',[uid,kind])
   if (!certificate) throw Error('Certificate could not be issued')
   return certificate
 }

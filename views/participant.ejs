@@ -22,7 +22,7 @@
 <canvas id="setCanvas" aria-hidden="true" class="sky"></canvas>
 <div class="workspace shell fadein">
   <aside class="sidebar side">
-    <a href="/" class="sidebar-brand"><img src="/assets/logo/pdsc-h-white.png" alt="PDSC 2027 — back to website" class="sidebar-logo"></a>
+    <a href="/" class="sidebar-brand"><%- include('brand') %></a>
     <span class="sidebar-area cap"><%= area %></span>
     <nav aria-label="<%= area %>" class="sidebar-nav">
       <% for (const n of nav) { %>
@@ -40,7 +40,7 @@
   </aside>
   <div class="content-column maincol">
     <div class="mobile-bar mbar">
-      <a href="/" class="mobile-brand"><img src="/assets/logo/pdsc-h-white.png" alt="Pribadi Depok School Conference 2027" class="mobile-logo"></a>
+      <a href="/" class="mobile-brand"><%- include('brand') %></a>
       <button type="button" aria-label="Open menu" aria-expanded="false" aria-controls="portal-mobile-nav" class="mobile-toggle">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
 

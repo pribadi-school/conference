@@ -1,6 +1,7 @@
 const { savePick } = require('./programme')
 const { transaction } = require('./db')
 const { schoolAccount } = require('./google')
+const { lockRoster, addRosterSpeaker } = require('./speaker-roster')
 
 async function access(db, id, admins) {
   const [[user]] = await db.execute(
@@ -20,8 +21,14 @@ async function login(pool, person, portal, admins, picks = []) {
     const { sub, email, name, hd } = person
     if (portal === 'speaker') {
       if (!schoolAccount(person)) return null
-      const [[allowed]] = await db.execute('SELECT email FROM speaker_allowlist WHERE email=? AND active=1', [email])
-      if (!allowed) return null
+      await lockRoster(db)
+      const [[record]] = await db.execute('SELECT speaker_id,active FROM speaker_allowlist WHERE email=? FOR UPDATE', [email])
+      if (record && !record.active) return null
+      if (!record?.speaker_id) {
+        const speakerId = await addRosterSpeaker(db,name)
+        await db.execute(`INSERT INTO speaker_allowlist (email,speaker_id) VALUES (?,?)
+          ON DUPLICATE KEY UPDATE speaker_id=?`, [email,speakerId,speakerId])
+      }
     }
     await db.execute(
       `INSERT INTO users (google_sub,email,display_name,hosted_domain) VALUES (?,?,?,?)

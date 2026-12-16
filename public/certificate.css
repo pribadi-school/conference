@@ -1,6 +1,5 @@
 .verification-page { margin:0;min-height:100svh;background:radial-gradient(900px 600px at 70% 15%,#0d3a7a,#06112a 70%);color:#e6edf8 }
 .verification { box-sizing:border-box;width:min(640px,100%);margin:auto;padding:44px 20px 78px;display:grid;gap:22px }
-.verification-brand img { width:250px;max-width:100%;height:auto;display:block }
 .verification-card { background:#fff;color:#06112a;padding:clamp(21px,5vw,38px);border-radius:24px;box-shadow:0 30px 60px #06112a70 }
 .verification-kicker { text-transform:uppercase;letter-spacing:.12em;color:#0563ae;font-weight:700;font-size:12px }
 .verification-card h1 { margin:8px 0 14px;font:800 clamp(26px,6vw,34px)/1.15 'Plus Jakarta Sans',sans-serif }

@@ -1,19 +1,14 @@
 body{margin:0;background:#06112A}
 a{color:#9FD0FF;text-decoration:none}a:hover{color:#FFFFFF}
-@keyframes up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-.in{animation:up 1.5s cubic-bezier(.16,.8,.2,1) both}.d1{animation-delay:.25s}.d2{animation-delay:.5s}.d3{animation-delay:.75s}
 .btn{transition:transform .6s cubic-bezier(.16,.8,.2,1),box-shadow .6s,background-color .6s}.btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(64,150,255,.3)}
 :focus-visible{outline:2px solid #9FD0FF;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@keyframes shine{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(320%) skewX(-18deg)}}@keyframes grow{from{width:0}to{width:100%}}@keyframes logoIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
-.splash{transition:opacity 1s ease,visibility 1s}.splash.out{opacity:0;visibility:hidden}.shinebox{-webkit-mask:url(/assets/logo/pdsc-h-white.png) center/contain no-repeat;mask:url(/assets/logo/pdsc-h-white.png) center/contain no-repeat}.wait .in{animation-play-state:paused}
 
 .login { position: relative; min-height: 100vh; font-family: Inter, system-ui, sans-serif; color: #E6EDF8; background: radial-gradient(900px 600px at 75% 40%, #0D3A7A 0%, #081A3D 50%, #06112A 80%); overflow: hidden }
 .login-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none }
 .login-layout { position: relative; z-index: 1; min-height: 100vh; box-sizing: border-box; max-width: 1180px; margin: 0 auto; padding: 48px clamp(20px, 4vw, 56px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 48px }
 .login-brand { flex: 1 1 380px; display: flex; flex-direction: column; gap: 22px }
 .back { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500 }
-.login-logo { width: 260px; max-width: 100%; height: auto }
 .login-title { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: clamp(36px, 4.4vw, 58px); line-height: 1.05; letter-spacing: -.025em; color: #FFFFFF }
 .login-year { color: #6CB8FF }
 .login-tagline { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: 20px; color: #DCE7FA }
@@ -34,5 +29,4 @@ a{color:#9FD0FF;text-decoration:none}a:hover{color:#FFFFFF}
   .login-layout { gap:26px;padding-block:28px }
   .login-brand { gap:14px }
   .login-panel { padding:24px;min-width:0 }
-  .login-logo { width:215px }
 }
