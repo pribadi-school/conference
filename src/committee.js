@@ -15,14 +15,14 @@ const { text, integer, localInput, youtubeId, programmeEdit, moveSession, produc
 const navItems = [
   ['home','Dashboard','M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z'],
   ['submissions','Submissions','M6 3h9l4 4v14H6zM9 11h7m-7 4h7'],
-  ['video','Rehearsal and video','M3 6h14v12H3zm14 4 4-2v8l-4-2'],
+  ['video','Rehearsal And Video','M3 6h14v12H3zm14 4 4-2v8l-4-2'],
   ['programme','Programme','M3 5h18v16H3zM3 10h18M8 3v4m8-4v4'],
-  ['streams','Stream and codes','M2 6h20v12H2zm8 3 5 3-5 3z'],
+  ['streams','Stream And Codes','M2 6h20v12H2zm8 3 5 3-5 3z'],
   ['announcements','Announcements','M3 10h6l10-5v14l-10-5H3zm4 4 2 6'],
   ['participants','Participants','M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM5 21a7 7 0 0 1 14 0'],
   ['certificates','Certificates','M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-4 10-1 8 5-3 5 3-1-8'],
   ['resources','Resources','M4 4h7l1 2 1-2h7v15h-7l-1 2-1-2H4z'],
-  ['quiz','Quiz bank','M4 4h16v16H4zm5 5a3 3 0 1 1 4 2.8c-1 .5-1 1-1 2.2m0 3h.01'],
+  ['quiz','Quiz Bank','M4 4h16v16H4zm5 5a3 3 0 1 1 4 2.8c-1 .5-1 1-1 2.2m0 3h.01'],
   ['settings','Settings','M4 7h16M4 12h16M4 17h16M8 5v4m7 1v4m-5 1v4']
 ]
 const format = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})
@@ -58,9 +58,9 @@ function committeeRoutes(app,pool,settings) {
     (db,req)=>saveSettings(db,callback(req.body)))
 
   app.get('/admin/submissions/live',async(req,res)=> {
-    const {profiles,sessions} = await submissions(pool)
+    const {profiles,sessions,topics} = await submissions(pool)
     res.render('admin/live',{profiles:profiles.filter(row=>row.revision_id).slice(0,12),
-      sessions:sessions.filter(row=>row.revision_id).sort((a,b)=>b.created_at-a.created_at).slice(0,12),when,
+      sessions:[...sessions,...topics].filter(row=>row.revision_id).sort((a,b)=>b.created_at-a.created_at).slice(0,12),when,
       epoch:new Date().toISOString()})
   })
   app.get('/admin/revisions/:kind/:id',async(req,res,next)=>{
@@ -94,6 +94,24 @@ function committeeRoutes(app,pool,settings) {
     await lockRoster(db)
     await rosterInvite(db,integer(req.params.id),req.body)
   }))
+  for (const [kind,route,page,table,idColumn,removed,key] of [
+    ['speaker','roster','submissions','speakers','id','removed_speakers','speaker_id'],
+    ['participant','participants','participants','participant_profiles','user_id','removed_participants','user_id']
+  ]) {
+    for (const action of ['remove','restore']) {
+      app.post(`/admin/${route}/:id/${action}`,write(kind+'.'+action,()=>'/admin/'+page+'?access='+action,async(db,req)=>{
+        const id=integer(req.params.id)
+        if (kind==='speaker') await lockRoster(db)
+        const [[target]]=await db.execute(`SELECT ${idColumn} FROM ${table} WHERE ${idColumn}=? FOR UPDATE`,[id])
+        if (!target) throw new EditError('Account not found.',404)
+        if (action==='remove') {
+          await db.execute(`INSERT INTO ${removed} (${key}) VALUES (?) ON DUPLICATE KEY UPDATE ${key}=${key}`,[id])
+        } else {
+          await db.execute(`DELETE FROM ${removed} WHERE ${key}=?`,[id])
+        }
+      }))
+    }
+  }
   app.post('/admin/programme/:id/edit',write('programme.edit',req=>pageUrl('programme',req),
     (db,req)=>programmeEdit(db,integer(req.params.id),req.body)))
   app.post('/admin/programme/:id/move',write('programme.move',req=>pageUrl('programme',req),
@@ -182,7 +200,7 @@ function committeeRoutes(app,pool,settings) {
       const [questions]=await pool.query('SELECT * FROM quiz_questions ORDER BY id')
       return screen(res,page,{saved,q,questions:questions.filter(item=>item.prompt.toLowerCase().includes(q.toLowerCase()))})
     }
-    const {profiles,sessions}=await submissions(pool)
+    const {profiles,sessions,topics,removedSpeakers}=await submissions(pool)
     const day=[1,2,3,4].includes(Number(req.query.day))?Number(req.query.day):1
     const flags=await conferenceSettings(pool)
     const locals={saved,q,flags,day,profiles,sessions}
@@ -191,8 +209,9 @@ function committeeRoutes(app,pool,settings) {
       const match=row=>!q||Object.values(row).some(value=>typeof value==='string'&&value.toLowerCase().includes(q.toLowerCase()))
       const filter=typeof req.query.status==='string'?req.query.status:''
       const states=statuses.map(([label])=>label).concat('Saved')
-      Object.assign(locals,{filter,states,profiles:profiles.filter(row=>match(row)&&(!filter||row.status===filter)),
-        sessions:sessions.filter(row=>match(row)&&(!filter||row.status===filter))})
+      const matches=row=>match(row)&&(!filter||row.status===filter)
+      Object.assign(locals,{filter,states,profiles:profiles.filter(matches),removedSpeakers:removedSpeakers.filter(match),sessions:sessions.filter(matches),
+        topics:topics.filter(matches), liveTopics:topics})
     }
     if (['video','programme','streams'].includes(page)) {
       const [slots]=await pool.execute(`SELECT s.id,s.slot_id,sl.starts_wib,sl.ends_wib,
@@ -201,8 +220,11 @@ function committeeRoutes(app,pool,settings) {
       locals.rows=sessions.filter(row=>row.day===day).map(row=>({...row,...slots.find(slot=>slot.id===row.id)}))
     }
     if (page==='programme') {
-      const [assignments]=await pool.query('SELECT session_id,speaker_id FROM session_speakers ORDER BY position_no')
+      const [assignments]=await pool.query(`SELECT link.session_id,link.speaker_id FROM session_speakers link
+        LEFT JOIN removed_speakers removed ON removed.speaker_id=link.speaker_id
+        WHERE removed.speaker_id IS NULL ORDER BY link.position_no`)
       locals.assignments=assignments
+      locals.selectedSpeaker=profiles.find(row=>String(row.id)===req.query.speaker && row.registered && row.active)
     }
     if (page==='video') {
       const [production]=await pool.query('SELECT * FROM production_status')
@@ -224,6 +246,8 @@ function committeeRoutes(app,pool,settings) {
       locals.mailEnabled=Boolean(settings.mail?.host && settings.mail?.from)
     }
     if (page==='participants'||page==='certificates') locals.people=await participants(pool,q.toLowerCase())
+    if (['submissions','participants'].includes(page)) locals.accessChange=req.query.access
+    if (page==='participants') locals.removedPeople=await participants(pool,q.toLowerCase(),true)
     if(page==='certificates'){
       locals.speakers=await speakerCandidates(pool)
       locals.issued=/^\d{1,2}$/.test(req.query.issued||'')?Number(req.query.issued):null

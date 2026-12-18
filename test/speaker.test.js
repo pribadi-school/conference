@@ -15,10 +15,12 @@ const { profileInput } = require('../src/speaker-content')
 
 const bio = n => Array(n).fill('Teacher').join(' ')
 test('profile requires 80–150 words and supports incomplete drafts', () => {
-  const data = { name:'Speaker', role:'Teacher' }
+  const data = { name:'Speaker', role:'Speaker' }
   for (const n of [80,150]) assert.equal(profileInput({ ...data, bio:bio(n) }).bio, bio(n))
   for (const n of [0,79,151]) assert.throws(() => profileInput({ ...data, bio:bio(n) }), /80–150/)
   assert.equal(profileInput({ ...data, bio:'Draft', intent:'draft' }).bio,'Draft')
+  assert.equal(profileInput({ ...data, role:'Keynote Speaker', bio:bio(80) }).role,'Keynote Speaker')
+  assert.throws(()=>profileInput({ ...data, role:'Teacher', bio:bio(80) }),/Choose Keynote Speaker or Speaker/)
 })
 
 test('speaker revisions, photo privacy and duo conflict handling', { skip: !process.env.TEST_SPEAKER_DB_NAME }, async t => {
@@ -58,7 +60,7 @@ test('speaker revisions, photo privacy and duo conflict handling', { skip: !proc
   const open = await a.get('/speaker/profile').expect(200)
   const csrf = open.text.match(/name="csrf-token" content="([a-f0-9]+)"/)[1]
   const postProfile = (photo, name) => a.post('/speaker/profile').set('X-CSRF-Token',csrf)
-    .field('revision','0').field('name','A').field('role','Teacher').field('bio',bio(80))
+    .field('revision','0').field('name','A').field('role','Speaker').field('bio',bio(80))
     .field('tone','duo').field('zoom','1.3').field('intent','complete').attach('photo',photo,name)
   await postProfile(Buffer.from('invalid'),'bad.png').expect(422)
   const original = await sharp({create:{width:80,height:120,channels:3,background:'#0a63ae'}}).png().toBuffer()

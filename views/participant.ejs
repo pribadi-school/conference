@@ -5,21 +5,27 @@
   <link rel="icon" href="/assets/logo/pdsc-icon.png">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="<%= csrf %>">
-  <% const speakerPortal = typeof profile !== 'undefined'; const adminPortal = typeof committee !== 'undefined'; const area = adminPortal ? 'Master control' : speakerPortal ? 'Speaker portal' : 'Participant'; const root = adminPortal ? '/admin' : speakerPortal ? '/speaker' : '/participant'; %>
+  <% const speakerPortal = typeof profile !== 'undefined'; const adminPortal = typeof committee !== 'undefined'; const area = adminPortal ? 'Master Control' : speakerPortal ? 'Speaker portal' : 'Participant'; const root = adminPortal ? '/admin' : speakerPortal ? '/speaker' : '/participant'; %>
   <title><%= area %> · PDSC 2027</title>
+  <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="<%= asset('shared.css') %>">
   <link rel="stylesheet" href="<%= asset('portal.css') %>">
   <link rel="stylesheet" href="<%= asset('certificate.css') %>">
-  <script defer src="<%= asset('conference.js') %>" data-three="<%= asset('vendor/three.min.js') %>" data-scene="<%= asset('scene.js') %>"></script>
+  <script defer src="<%= asset('conference.js') %>"></script>
   <% if (adminPortal) { %><link rel="stylesheet" href="<%= asset('speaker.css') %>"><link rel="stylesheet" href="<%= asset('admin.css') %>"><script defer src="<%= asset('admin.js') %>"></script><% } %>
-  <% if (speakerPortal) { %><link rel="stylesheet" href="<%= asset('speaker.css') %>"><% if (page === 'profile') { %><script defer src="<%= asset('share.js') %>"></script><% } %>
-  <% if (page === 'profile' || page === 'session') { %><script defer src="<%= asset('speaker-generators.js') %>"></script><% } %>
-  <script defer src="<%= asset('speaker.js') %>"></script><% } %>
+  <% if (!adminPortal) { %><script defer src="<%= asset('share.js') %>"></script><% } %>
+  <% if (speakerPortal) { %>
+    <link rel="stylesheet" href="<%= asset('speaker.css') %>">
+    <script defer src="<%= asset('speaker-generators.js') %>"></script>
+    <script defer src="<%= asset('speaker.js') %>"></script>
+  <% } %>
+  <script defer src="<%= asset('portal-navigation.js') %>"></script>
 </head>
 <body>
 
-<div class="frame wrap <%= adminPortal ? "admin speaker" : speakerPortal ? "speaker" : "" %>">
-<canvas id="setCanvas" aria-hidden="true" class="sky"></canvas>
+<div class="frame wrap <%= adminPortal ? "admin speaker" : speakerPortal ? "speaker" : "" %>" data-portal-root="<%= root %>">
+<span class="sky static-sky" aria-hidden="true"></span>
 <div class="workspace shell fadein">
   <aside class="sidebar side">
     <a href="/" class="sidebar-brand"><%- include('brand') %></a>
@@ -35,7 +41,7 @@
     </nav>
     <div class="sidebar-footer">
       <a href="/" class="back-home">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>BACK TO WEBSITE</a>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Back To Website</a>
     </div>
   </aside>
   <div class="content-column maincol">

@@ -60,7 +60,9 @@ function participantRoutes(app, pool, settings, sessionOp) {
   })
   app.get('/speakers/:id/photo', async (req, res) => {
     if (!settings.uploadDir || !/^\d+$/.test(req.params.id)) return res.sendStatus(404)
-    const [[record]] = await pool.execute('SELECT photo_key FROM published_speakers WHERE speaker_id=?', [req.params.id])
+    const [[record]] = await pool.execute(`SELECT p.photo_key FROM published_speakers p
+      LEFT JOIN removed_speakers removed ON removed.speaker_id=p.speaker_id
+      WHERE p.speaker_id=? AND removed.speaker_id IS NULL`, [req.params.id])
     if (!/^[\w-]+\.(?:jpg|jpeg|png|webp)$/.test(record?.photo_key || '')) return res.sendStatus(404)
     res.sendFile(record.photo_key, { root: path.resolve(settings.uploadDir), dotfiles: 'deny' },
       err => { if (err && !res.headersSent) res.sendStatus(404) })

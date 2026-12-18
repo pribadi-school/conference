@@ -8,13 +8,13 @@
   <title>Registration · PDSC 2027</title>
   <link rel="stylesheet" href="<%= asset('shared.css') %>">
   <link rel="stylesheet" href="<%= asset('login.css') %>">
-  <script defer src="<%= asset('conference.js') %>" data-three="<%= asset('vendor/three.min.js') %>" data-scene="<%= asset('scene.js') %>"></script>
+  <script defer src="<%= asset('conference.js') %>"></script>
 </head>
 <body>
 <% const school = typeof speakerLogin !== 'undefined'; %>
 
 <div class="login">
-  <canvas id="setCanvas" aria-hidden="true" class="login-sky"></canvas>
+  <span class="login-sky static-sky" aria-hidden="true"></span>
   <div class="login-layout">
     <div class="login-brand in">
       <a href="/" class="back">
@@ -22,7 +22,7 @@
       <%- include('brand') %>
       <h1 class="login-title">Pribadi Depok School Conference <span class="login-year">2027</span></h1>
       <p class="login-tagline">We Don't Just Teach, We Inspire!</p>
-      <p class="login-date">1–4 February 2027 · Online</p>
+      <p class="login-date">1–4 February 2027</p>
     </div>
     <div class="login-panel in d1">
       <% if (typeof registrationClosed !== 'undefined') { %>
@@ -32,7 +32,7 @@
       <%- include('participant/register') %>
       <% } else { %>
       <div class="login-intro">
-        <h2 class="login-heading"><%= school ? "Speaker portal" : "Register free" %></h2>
+        <h2 class="login-heading"><%= school ? "Speaker portal" : "Participant sign-in" %></h2>
         <p class="login-copy"><%= school ? "Sign in with your school Google account to register as a speaker and complete your profile." : "Sign in with Google to choose your sessions, watch the conference and earn your certificate." %></p>
       </div>
       <% if (enabled) { %>
@@ -42,7 +42,7 @@
       <% } else { %>
         <p role="status">Google sign-in is unavailable in this local preview.</p>
       <% } %>
-      <p class="account-hint"><%= school ? "Use your @pribadidepok.sch.id account" : "Any Google account · it takes a few seconds" %></p>
+      <% if (school) { %><p class="account-hint">Use your @pribadidepok.sch.id account</p><% } %>
       <p class="privacy"><%= school ? "Need help signing in? Contact the PDSC 2027 committee." : "By signing in you agree that your name and email are used for registration, attendance and certificates." %></p>
       <% } %>
     </div>

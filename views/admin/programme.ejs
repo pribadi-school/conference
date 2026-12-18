@@ -5,6 +5,7 @@
   </form>
 </div>
 <% if (saved) { %><p class="save-note" role="status">Programme saved.</p><% } %>
+<% if (selectedSpeaker) { %><p class="save-note">Assign a session to <strong><%= selectedSpeaker.display_name || selectedSpeaker.roster_name %></strong>. Choose a day, open a session’s assignment and select their name.</p><% } %>
 <%- include('day-tabs') %>
 <section class="editor card rv">
   <% if (!rows.length) { %><p>No slots have been seeded for this day.</p><% } %>
@@ -23,7 +24,7 @@
           <input type="hidden" name="day" value="<%= day %>">
           <% for (const [index,key,label] of [[0,'primary','Speaker'],[1,'secondary','Duo partner']]) { %>
             <label class="lbl"><%= label %><select name="<%= key %>" class="fld" <%= index===0?'required':'' %>><option value="">Choose a speaker</option>
-              <% for (const profile of profiles) { %><option value="<%= profile.id %>" <%= assigned[index]?.speaker_id===profile.id?'selected':'' %>><%= profile.roster_name %></option><% } %>
+              <% for (const profile of profiles) { %><option value="<%= profile.id %>" <%= (assigned[index]?.speaker_id ?? (index===0 && selectedSpeaker?.id))===profile.id?'selected':'' %>><%= profile.display_name || profile.roster_name %><%= profile.email ? ' · '+profile.email : '' %></option><% } %>
             </select></label>
           <% } %>
           <label class="lbl">Working title<input class="fld" name="title" maxlength="255" value="<%= row.scheduled_title || '' %>"></label>

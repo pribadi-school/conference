@@ -1,14 +1,28 @@
 <div class="letter-heading"><span class="cap letter-label">Committee review</span><h1 class="h1">Speakers and submissions</h1></div>
 <% if (saved) { %><p class="save-note" role="status">Roster saved.</p><% } %>
+<% if (accessChange === 'remove' || accessChange === 'restore') { %><p class="save-note" role="status"><%= accessChange === 'remove' ? 'Speaker removed.' : 'Speaker restored.' %></p><% } %>
 <section class="editor card rv">
-  <div class="plan-head"><div><h2>Live drafts from the speaker portal</h2><p>Recent profile saves, session drafts and submissions.</p></div><button type="button" class="edit-plan btn" data-refresh>Refresh</button></div>
-  <div data-live><%- include('live') %></div>
+  <div class="plan-head"><div><h2>Live drafts from the speaker portal</h2><p>Recent profile saves, topic drafts and submissions.</p></div><button type="button" class="edit-plan btn" data-refresh>Refresh</button></div>
+  <div data-live><%- include('live',{sessions:[...sessions,...liveTopics]}) %></div>
 </section>
 <nav class="editor-controls" aria-label="Submission status">
   <% for (const label of ['',...states]) { %>
     <a href="/admin/submissions?<%= new URLSearchParams({status:label,q}) %>" class="action <%= label===filter?'blue':'' %>" aria-current="<%= label===filter?'page':'false' %>"><%= label||'All' %></a>
   <% } %>
 </nav>
+<% if (topics.length) { %><section class="editor card rv">
+  <h2>Unscheduled Topics</h2>
+  <% for (const row of topics) { %><div class="review-row row">
+    <span class="cap letter-label">Topic</span>
+    <div><strong><%= row.names %></strong><small><%= row.title || row.topic || 'Untitled topic' %></small></div>
+    <div><%- include('status',{status:row.status}) %><small><%= when(row.created_at) %></small></div>
+    <div class="editor-controls">
+      <a class="action btn" href="/admin/revisions/session/<%= row.revision_id %>">Review</a>
+      <% if (row.submitted_id && row.submitted_id!==row.revision_id) { %><a href="/admin/revisions/session/<%= row.submitted_id %>">Last submission</a><% } %>
+      <a href="/admin/programme?speaker=<%= row.id %>">Assign a session</a>
+    </div>
+  </div><% } %>
+</section><% } %>
 <section class="editor card rv">
   <h2>Sessions</h2>
   <% if (!sessions.length) { %><p>No matching sessions.</p><% } %>
@@ -28,21 +42,31 @@
     <form class="detail-fields" method="post" action="/admin/roster">
       <%- include('token') %><div class="field-grid">
       <label class="lbl">Name<input name="name" class="fld" maxlength="255" required></label>
-      <label class="lbl">Field or role<input name="field" class="fld" maxlength="255"></label>
+      <label class="lbl">Teaching field<input name="field" class="fld" maxlength="255"></label>
       <label class="lbl">School Google email (optional)<input name="email" type="email" class="fld" maxlength="254"></label>
       </div><div><button class="action blue btn">Add speaker</button></div>
     </form>
   </details>
   <% if (!profiles.length) { %><p>No matching speaker profiles.</p><% } %>
   <% for (const row of profiles) { %><details class="committee-details">
-    <summary><strong><%= row.display_name || row.roster_name %></strong><%- include('status',{status:row.status}) %><small><%= when(row.created_at) %></small></summary>
+    <summary><strong><%= row.display_name || row.roster_name %></strong><%- include('status',{status:row.status}) %>
+      <small><%= row.role %><%= row.registered ? ' · Registered' : '' %><%= row.email ? ' · '+row.email : '' %></small>
+    </summary>
     <div class="detail-fields">
+      <% if (row.registered && row.active) { %><a class="action btn" href="/admin/programme?speaker=<%= row.id %>">Assign a session</a><% } %>
       <% if (row.revision_id) { %><a class="action btn" href="/admin/revisions/profile/<%= row.revision_id %>">Review profile</a><% } %>
       <form action="/admin/roster/<%= row.id %>" method="post" class="field-actions">
         <%- include('token') %><label class="lbl grow">School Google email<input type="email" name="email" class="fld" value="<%= row.email || '' %>" maxlength="254"></label>
         <label class="check-control"><input type="checkbox" name="active" value="1" <%= row.active || !row.email ?'checked':'' %>> Speaker access active</label>
         <button class="action btn">Save access</button>
       </form>
+      <%- include('remove-account',{kind:'speaker',action:'/admin/roster/'+row.id,name:row.display_name || row.roster_name}) %>
     </div>
   </details><% } %>
 </section>
+<% if (removedSpeakers.length) { %><section class="editor card rv">
+  <h2>Removed Speakers</h2>
+  <% for (const row of removedSpeakers) { %>
+    <%- include('restore-account',{action:'/admin/roster/'+row.id,name:row.display_name || row.roster_name,email:row.email}) %>
+  <% } %>
+</section><% } %>

@@ -3,7 +3,7 @@ const path = require('node:path')
 const { cli, transaction } = require('../src/db')
 const { lockRoster } = require('../src/speaker-roster')
 
-async function seed(pool, filename = path.resolve(__dirname, '../data/sample.json')) {
+async function seed(pool, filename = path.resolve(__dirname, '../data/sample.json'), { slotsOnly = false } = {}) {
   const data = JSON.parse(await readFile(filename, 'utf8'))
   if (data.days.length !== 4 || data.keynotes.length !== 4 || data.days.some(d => d.length !== 10)) {
     throw Error('Expected four days with one keynote and ten talks each')
@@ -27,6 +27,7 @@ async function seed(pool, filename = path.resolve(__dirname, '../data/sample.jso
         await db.execute('INSERT INTO programme_slots VALUES (?,?,?,?)', [session, day + 1, start, end])
         await db.execute('INSERT INTO sessions (id,slot_id,kind) VALUES (?,?,?)',
           [session, session, slot === 0 ? 'keynote' : 'session'])
+        if (slotsOnly) continue
         for (const [pos, name] of names.split(' & ').entries()) {
           speaker++
           await db.execute('INSERT INTO speakers (id,display_name,field) VALUES (?,?,?)',
@@ -35,9 +36,13 @@ async function seed(pool, filename = path.resolve(__dirname, '../data/sample.jso
         }
       }
     }
-    if (speaker - lastSpeaker !== 52) throw Error('Expected 48 session speakers and four keynotes')
-    console.log('Seeded 4 days, 44 events and 52 educators')
+    if (!slotsOnly && speaker - lastSpeaker !== 52) throw Error('Expected 48 session speakers and four keynotes')
+    console.log(slotsOnly ? 'Seeded 4 days and 44 unassigned sessions' : 'Seeded 4 days, 44 events and 52 educators')
   })
 }
-if (require.main === module) cli(pool => seed(pool, process.argv[2]))
+if (require.main === module) {
+  const input = process.argv[2]
+  const slotsOnly = input === '--slots-only'
+  cli(pool => seed(pool, slotsOnly ? undefined : input, { slotsOnly }))
+}
 module.exports = { seed }

@@ -29,7 +29,9 @@
   <div class="profile-side">
     <section class="editor card rv">
       <label class="lbl">Full name with academic title<input class="fld" name="name" maxlength="255" value="<%= profile?.display_name ?? name %>"></label>
-      <label class="lbl">Role<input class="fld" name="role" maxlength="255" value="<%= profile?.speaker_role ?? speaker.field ?? '' %>"></label>
+      <label class="lbl">Conference role<select class="fld" name="role" required>
+        <% for (const role of speakerRoles) { %><option <%= role===profileRole ? 'selected' : '' %>><%= role %></option><% } %>
+      </select></label>
       <label class="lbl">Speaker bio (80–150 words)<textarea class="fld" name="bio" rows="8" maxlength="4000" data-count="bio"><%= profile?.bio || '' %></textarea><small data-counter="bio"></small></label>
       <div class="editor-controls">
         <button type="submit" name="intent" value="complete" class="action blue btn">Save profile</button>

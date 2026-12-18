@@ -52,7 +52,9 @@ async function issue(db, settings, uid, kind, name, total = null) {
 
 async function participantCertificate(db,settings,uid) {
   return transaction(db,async conn=>{
-    const [[profile]] = await conn.execute('SELECT certificate_name FROM participant_profiles WHERE user_id=? FOR UPDATE',[uid])
+    const [[profile]] = await conn.execute(`SELECT p.certificate_name FROM participant_profiles p
+      LEFT JOIN removed_participants removed ON removed.user_id=p.user_id
+      WHERE p.user_id=? AND removed.user_id IS NULL FOR UPDATE`,[uid])
     if (!profile) return null
     const existing = await certificateFor(conn,uid,'participant')
     if (existing) return existing
@@ -72,7 +74,9 @@ async function speakerCandidates(db,uid = null) {
     LEFT JOIN speaker_revisions profile ON profile.id=(SELECT MAX(r.id) FROM speaker_revisions r WHERE r.speaker_id=sp.id)
     LEFT JOIN published_speakers published ON published.speaker_id=sp.id
     LEFT JOIN certificates c ON c.user_id=u.id AND c.kind='speaker'
-    WHERE a.active=1 AND (? IS NULL OR u.id=?) ORDER BY name,u.id`,[uid,uid])
+    WHERE a.active=1 AND (? IS NULL OR u.id=?)
+      AND NOT EXISTS (SELECT 1 FROM removed_speakers removed WHERE removed.speaker_id=sp.id)
+    ORDER BY name,u.id`,[uid,uid])
   return rows
 }
 

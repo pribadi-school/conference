@@ -7,9 +7,11 @@ async function access(db, id, admins) {
   const [[user]] = await db.execute(
     `SELECT u.id,u.email,u.display_name AS name,u.hosted_domain AS hd,p.version AS pinVersion,
        EXISTS (SELECT 1 FROM user_roles WHERE user_id=u.id AND role='admin') AS isAdmin,
-       EXISTS (SELECT 1 FROM user_roles WHERE user_id=u.id AND role='participant') AS isParticipant,
+       EXISTS (SELECT 1 FROM user_roles r LEFT JOIN removed_participants removed ON removed.user_id=r.user_id
+         WHERE r.user_id=u.id AND r.role='participant' AND removed.user_id IS NULL) AS isParticipant,
        EXISTS (SELECT 1 FROM user_roles r JOIN speaker_allowlist a ON a.email=u.email
-         WHERE r.user_id=u.id AND r.role='speaker' AND a.active=1) AS isSpeaker
+         LEFT JOIN removed_speakers removed ON removed.speaker_id=a.speaker_id
+         WHERE r.user_id=u.id AND r.role='speaker' AND a.active=1 AND removed.speaker_id IS NULL) AS isSpeaker
      FROM users u LEFT JOIN admin_pins p ON p.user_id=u.id WHERE u.id=?`, [id])
   if (!user) return null
   return { ...user, admin: admins.has(user.email) || Boolean(user.isAdmin),
@@ -22,8 +24,10 @@ async function login(pool, person, portal, admins, picks = []) {
     if (portal === 'speaker') {
       if (!schoolAccount(person)) return null
       await lockRoster(db)
-      const [[record]] = await db.execute('SELECT speaker_id,active FROM speaker_allowlist WHERE email=? FOR UPDATE', [email])
-      if (record && !record.active) return null
+      const [[record]] = await db.execute(`SELECT a.speaker_id,a.active,removed.speaker_id AS removed
+        FROM speaker_allowlist a LEFT JOIN removed_speakers removed ON removed.speaker_id=a.speaker_id
+        WHERE a.email=? FOR UPDATE`, [email])
+      if (record && (!record.active || record.removed)) return null
       if (!record?.speaker_id) {
         const speakerId = await addRosterSpeaker(db,name)
         await db.execute(`INSERT INTO speaker_allowlist (email,speaker_id) VALUES (?,?)

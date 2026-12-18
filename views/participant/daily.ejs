@@ -13,7 +13,7 @@
     <h2 id="check-in-heading" class="challenge-title">Daily stamp check-in</h2>
     <span class="challenge-desc">Check in once a day to collect a stamp. Solve the Sudoku and get both quiz questions right for two bonus stamps.</span>
     <% if (daily.open && !daily.checked) { %>
-      <form action="/daily/check-in" method="post">
+      <form action="/daily/check-in" method="post" data-portal-post="daily-feedback">
         <%- include('daily-fields') %>
         <button class="challenge-btn btn">Check in today</button>
       </form>
@@ -45,7 +45,7 @@
       <h2 class="sr-only" id="quiz-heading">Daily quiz</h2>
       <p>Two quick questions about teaching and learning. Get both right for a bonus stamp.</p>
       <% for (const [i, question] of daily.quiz.entries()) { %>
-        <form class="quiz-question" action="/daily/quiz" method="post" aria-labelledby="quiz-question-<%= i %>">
+        <form class="quiz-question" action="/daily/quiz" method="post" data-portal-post="daily-feedback" aria-labelledby="quiz-question-<%= i %>">
           <%- include('daily-fields') %>
           <input type="hidden" name="position" value="<%= i %>">
           <span class="cap letter-label">Question <%= i+1 %> of 2</span>
@@ -67,7 +67,7 @@
       <% } %>
     </section>
   <% } else { %>
-    <form class="card daily-game sudoku-game" action="/daily/sudoku" method="post" aria-label="Sudoku 6 by 6">
+    <form class="card daily-game sudoku-game" action="/daily/sudoku" method="post" data-portal-post="daily-feedback" aria-label="Sudoku 6 by 6">
       <%- include('daily-fields') %>
       <p id="sudoku-instructions"><%= daily.solved ? 'Sudoku solved. Your bonus stamp is saved.' : 'Fill 1–6 so every row, column and 2×3 box has each number once.' %></p>
       <div class="sudoku-grid" role="group" aria-describedby="sudoku-instructions" aria-label="Sudoku grid">

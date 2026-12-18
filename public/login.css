@@ -1,6 +1,5 @@
 body{margin:0;background:#06112A}
 a{color:#9FD0FF;text-decoration:none}a:hover{color:#FFFFFF}
-.btn{transition:transform .6s cubic-bezier(.16,.8,.2,1),box-shadow .6s,background-color .6s}.btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(64,150,255,.3)}
 :focus-visible{outline:2px solid #9FD0FF;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 

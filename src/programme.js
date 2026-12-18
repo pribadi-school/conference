@@ -25,6 +25,7 @@ async function programme(pool, userId, picks = []) {
       FROM programme_slots slot JOIN sessions s ON s.slot_id=slot.id
       LEFT JOIN published_sessions pub ON s.id=pub.session_id
       LEFT JOIN session_speakers link ON link.session_id=s.id
+        AND NOT EXISTS (SELECT 1 FROM removed_speakers removed WHERE removed.speaker_id=link.speaker_id)
       LEFT JOIN published_speakers sp ON sp.speaker_id=link.speaker_id
       LEFT JOIN plans plan ON plan.session_id=s.id AND plan.user_id=?
       LEFT JOIN attendance att ON att.session_id=s.id AND att.user_id=?

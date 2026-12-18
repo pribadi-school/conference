@@ -32,7 +32,7 @@
       <% for (const [label,complete,section] of checks) { %><li>
         <a href="/speaker/<%= section %><%= section === 'session' && selected ? '?id=' + selected.id : '' %>">
           <span class="checkmark <%= complete ? 'checked' : '' %>" aria-label="<%= complete ? 'Complete' : 'To do' %>"><%= complete ? '✓' : '' %></span>
-          <span><%= label %></span><small><%= {profile:'Profile',session:'My session',stream:'Set by committee'}[section] %></small>
+          <span><%= label %></span><small><%= {profile:'Profile',session:'My Topic',stream:'Set by committee'}[section] %></small>
         </a>
       </li><% } %>
     </ul>

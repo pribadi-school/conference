@@ -1,0 +1,6 @@
+<div class="live-row">
+  <div><strong><%= name %></strong><% if (email) { %><small><%= email %></small><% } %></div>
+  <form method="post" action="<%= action %>/restore">
+    <%- include('token') %><button type="submit" class="action btn">Restore</button>
+  </form>
+</div>

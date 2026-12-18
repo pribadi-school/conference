@@ -54,11 +54,15 @@ async function programmeEdit(db,id,body) {
   const ids = [...new Set([body.primary,body.secondary].filter(Boolean).map(integer))]
   if (!body.primary || !ids.length) throw new EditError('Choose at least one speaker.')
   if (body.primary && body.primary === body.secondary) throw new EditError('Choose a different partner.')
-  const [people] = await db.execute('SELECT id FROM speakers WHERE id IN (' + ids.map(()=>'?').join(',') + ')',ids)
+  const [people] = await db.execute('SELECT id FROM speakers WHERE id IN (' + ids.map(()=>'?').join(',') + ') ORDER BY id FOR UPDATE',ids)
   if (people.length !== ids.length) throw new EditError('Choose speakers from the roster.')
+  const [removed] = await db.execute('SELECT speaker_id FROM removed_speakers WHERE speaker_id IN (' + ids.map(()=>'?').join(',') + ')',ids)
+  if (removed.length) throw new EditError('Choose speakers from the active roster.')
   await db.execute('UPDATE sessions SET title=? WHERE id=?',[title || null,id])
   await db.execute('DELETE FROM session_speakers WHERE session_id=?',[id])
   for (const [index,person] of ids.entries()) await db.execute('INSERT INTO session_speakers VALUES (?,?,?)',[id,person,index+1])
+  const [[revision]] = await db.execute('SELECT id FROM session_revisions WHERE session_id=? LIMIT 1 FOR UPDATE',[id])
+  if (!revision) await db.execute('UPDATE session_revisions SET session_id=?,topic_speaker_id=NULL WHERE topic_speaker_id=?',[id,ids[0]])
 }
 
 async function moveSession(db,id,day,body) {
@@ -156,9 +160,11 @@ async function announcement(db,body,mailEnabled) {
     [body.audience,title,message,body.pinned==='1'])
   if (body.mail === '1') {
     const eligible = []
-    if (body.audience !== 'speakers') eligible.push('EXISTS (SELECT 1 FROM participant_profiles p WHERE p.user_id=u.id)')
+    if (body.audience !== 'speakers') eligible.push(`EXISTS (SELECT 1 FROM participant_profiles p
+      LEFT JOIN removed_participants removed ON removed.user_id=p.user_id WHERE p.user_id=u.id AND removed.user_id IS NULL)`)
     if (body.audience !== 'participants') eligible.push(`EXISTS (SELECT 1 FROM speaker_allowlist al
-      WHERE al.email=u.email AND al.active=1 AND u.hosted_domain='pribadidepok.sch.id')`)
+      LEFT JOIN removed_speakers removed ON removed.speaker_id=al.speaker_id
+      WHERE al.email=u.email AND al.active=1 AND removed.speaker_id IS NULL AND u.hosted_domain='pribadidepok.sch.id')`)
     await db.execute(`INSERT INTO announcement_mail (announcement_id,user_id)
       SELECT ?,MIN(u.id) FROM users u WHERE (${eligible.join(' OR ')}) GROUP BY u.email`,[result.insertId])
   }

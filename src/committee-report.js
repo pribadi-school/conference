@@ -4,13 +4,15 @@ const statuses = [
   ['Changes requested','#cf6917'],['Draft','#8a9ab8'],['Not started','#d4dfef']
 ]
 
-async function participants(db,q = '') {
+async function participants(db,q = '',removed = false) {
   const [people] = await db.execute(`SELECT p.user_id,p.certificate_name AS name,u.email,p.institution,p.occupation,p.city,c.id AS certificate_id,c.issued_at,
       (SELECT COUNT(*) FROM plans WHERE user_id=u.id) AS picks
     FROM participant_profiles p JOIN users u ON u.id=p.user_id
     LEFT JOIN certificates c ON c.user_id=p.user_id AND c.kind='participant'
-    WHERE ?='' OR LOCATE(?,LOWER(CONCAT_WS(' ',p.certificate_name,u.email,p.institution,p.city)))>0
-    ORDER BY p.certificate_name,u.id`,[q,q])
+    LEFT JOIN removed_participants removal ON removal.user_id=u.id
+    WHERE (removal.user_id IS NOT NULL)=? AND (?='' OR LOCATE(?,LOWER(CONCAT_WS(' ',p.certificate_name,u.email,p.institution,p.city)))>0)
+    ORDER BY p.certificate_name,u.id`,[removed,q,q])
+  if (removed) return people
   const days = await attendanceDays(db)
   const [[{ keynotes }]] = await db.query("SELECT COUNT(*) AS keynotes FROM sessions WHERE kind='keynote' AND slot_id IS NOT NULL")
   const progress = new Map()
@@ -39,7 +41,8 @@ function participantCsv(people) {
 
 async function overview(pool,sessions,profiles) {
   const [[totals]] = await pool.query(`SELECT
-    (SELECT COUNT(*) FROM participant_profiles) AS registered,
+    (SELECT COUNT(*) FROM participant_profiles p WHERE NOT EXISTS
+      (SELECT 1 FROM removed_participants r WHERE r.user_id=p.user_id)) AS registered,
     (SELECT COUNT(*) FROM plans) AS picks,
     (SELECT COUNT(*) FROM session_revisions WHERE action='submitted') AS versions`)
   const [data] = await pool.query(`SELECT stamp,SUM(reg) AS registrations,SUM(pick) AS picks FROM (

@@ -51,27 +51,34 @@ html:has(dialog[open]) { overflow:hidden }
 .detail-panel ul { padding-left:20px }
 
 .brand-lockup {
-  display:inline-flex; align-items:center; gap:.52em; color:#fff; vertical-align:middle;
+  display:inline-flex; align-items:center; gap:.72em; color:#fff; vertical-align:middle;
   white-space:nowrap; font:600 13px/1 Inter,system-ui,sans-serif;
 }
 .brand-lockup .brand-school { display:block; height:3.25em; width:auto; max-width:none }
-.brand-divider { color:#dce7f8; font-size:2.1em; font-weight:400 }
-.brand-conference { display:inline-flex; gap:.46em; align-items:center }
+.brand-divider { color:#9fb3ce; font-size:1.65em; font-weight:400; transform:scaleX(.6) }
+.brand-conference { display:inline-flex; gap:.48em; align-items:center }
 .brand-lockup .brand-symbol { display:block; height:2.25em; width:auto; max-width:none }
-.brand-wordmark {
-  display:grid; gap:.14em; padding-left:.48em; border-left:1px solid #e83753;
-}
+.brand-wordmark { display:grid; gap:.18em }
 .brand-wordmark strong { font:800 1.08em/1.03 'Plus Jakarta Sans',Inter,sans-serif }
 .brand-description { font-size:.57em; letter-spacing:.12em; text-transform:uppercase; color:#a9cbf5 }
 .brand-year { font-size:.93em; font-weight:500; letter-spacing:.04em; color:#f0d488 }
-.sidebar-brand .brand-lockup, .mobile-brand .brand-lockup { font-size:11.5px }
-.sidebar-brand .brand-lockup { gap:.38em }
+.mobile-brand .brand-lockup { font-size:11.5px }
+.sidebar-brand .brand-lockup { font-size:10px; font-size:min(10.5px,4.65cqi); gap:.52em }
 .login-brand .brand-lockup, .verification-brand .brand-lockup, .footer-brand .brand-lockup { font-size:16px }
 .card-placeholder .brand-lockup { font-size:clamp(8px,2.9vw,12px) }
 @media(max-width:400px) {
-  .masthead .brand-lockup { font-size:11.5px; gap:.4em }
+  .masthead .brand-lockup { font-size:11.5px; gap:.48em }
 }
 @media(max-width:360px) {
   .masthead .brand-lockup { font-size:clamp(9.5px,3.2vw,11.5px) }
   .login-brand .brand-lockup, .verification-brand .brand-lockup, .footer-brand .brand-lockup { font-size:14px }
+}
+
+.static-sky {
+  background-image:
+    radial-gradient(circle at 24px 18px, #9fd0ff75 .8px, transparent 1.2px),
+    radial-gradient(circle at 97px 57px, #6cb8ff60 1px, transparent 1.4px),
+    radial-gradient(circle at 51px 101px, #b9d9ff80 .65px, transparent 1px),
+    radial-gradient(circle at 31px 84px, #9fd0ff62 1px, transparent 1.4px);
+  background-size:137px 109px, 113px 97px, 149px 129px, 181px 157px;
 }

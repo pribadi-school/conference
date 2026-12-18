@@ -3,6 +3,7 @@ const one = selector => document.querySelector(selector)
 const all = selector => Array.from(document.querySelectorAll(selector))
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const landing = one('.landing')
+let programmeWrites = Promise.resolve()
 
 function notify(message) {
   const toast = one('.toast')
@@ -10,22 +11,6 @@ function notify(message) {
   toast.hidden = false
   clearTimeout(notify.timeout)
   notify.timeout = setTimeout(() => { toast.hidden = true }, 5000)
-}
-
-function tiltCards() {
-  if (reduced.matches) return
-  if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return
-  for (const el of all('.tilt')) {
-    el.addEventListener('pointermove', event => {
-      const rect = el.getBoundingClientRect()
-      const x = (event.clientX - rect.left) / rect.width
-      const y = (event.clientY - rect.top) / rect.height
-      el.style.transform = 'perspective(900px) rotateX(' + ((0.5-y)*10) + 'deg) rotateY(' + ((x-0.5)*12) + 'deg) translateY(-4px)'
-      el.style.setProperty('--gx', x*100 + '%')
-      el.style.setProperty('--gy', y*100 + '%')
-    })
-    el.addEventListener('pointerleave', () => { el.style.transform = '' })
-  }
 }
 
 function decorate() {
@@ -42,9 +27,56 @@ function decorate() {
   if (assets) script(assets.three, () => script(assets.scene))
 }
 
+function homepageMotion() {
+  if (reduced.matches) return
+  if (window.IntersectionObserver) {
+    const observer = new IntersectionObserver(entries=>{
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('on')
+        observer.unobserve(entry.target)
+      }
+    })
+    landing.classList.add('reveal')
+    all('.landing .rv').forEach(target=>observer.observe(target))
+  }
+  if (location.hash || scrollY || !window.Element.prototype.animate) return
+  try {
+    if (sessionStorage.getItem('pdsc:homepage-intro')) return
+    sessionStorage.setItem('pdsc:homepage-intro','1')
+  } catch {}
+  const splash = one('.home-splash')
+  const logo = one('.splash-brand')
+  const target = one('.masthead .brand-lockup')
+  const stop = () => landing.classList.remove('intro','intro-exit')
+  landing.classList.add('intro')
+  document.addEventListener('focusin',stop,{once:true})
+  setTimeout(()=>{
+    if (!landing.classList.contains('intro')) return
+    const source = logo.getBoundingClientRect()
+    const destination = target.getBoundingClientRect()
+    landing.classList.add('intro-exit')
+    const flight = logo.animate([
+      { transform:'none' },
+      { transform:`translate(${destination.x-source.x}px, ${destination.y-source.y}px) scale(${destination.width/source.width})` }
+    ], { duration:620,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards' })
+    flight.finished.then(()=>{ stop(); flight.cancel() },stop)
+  },1050)
+  splash.addEventListener('pointerdown',stop,{once:true})
+}
+
 function navigation() {
   const menu = one('.mobile-nav')
   if (!menu) return
+  const sidebar = one('.sidebar')
+  if (sidebar) {
+    const key = 'pdsc:sidebar:' + location.pathname.split('/')[1]
+    try { sidebar.scrollTop = Number(sessionStorage.getItem(key)) || 0 } catch {}
+    window.addEventListener('pagehide', () => {
+      if (!sidebar.clientHeight) return
+      try { sessionStorage.setItem(key,String(sidebar.scrollTop)) } catch {}
+    })
+  }
   const toggle = one('.nav-toggle,.mobile-toggle')
   const shade = one('.mobile-shade')
   function show(open) {
@@ -76,16 +108,18 @@ function navigation() {
 function countdown() {
   const units = all('[data-clock]')
   if (!units.length) return
+  const clock = units[0].closest('.countdown,.clock')
   const customClock = one('[data-countdown]')
   const starts = customClock?.dataset.countdown || '2027-02-01T09:00:00+07:00'
   function tick() {
+    if (!clock?.isConnected) return
     const seconds = Math.max(0, Math.floor((Date.parse(starts) - Date.now()) / 1000))
     const numbers = [Math.floor(seconds/86400), Math.floor(seconds/3600)%24, Math.floor(seconds/60)%60, seconds%60]
     units.forEach((el,i) => { el.textContent = String(numbers[i]).padStart(2,'0') })
     if (seconds) setTimeout(tick, 1000)
     else {
       const finished = Date.now() >= Date.parse('2027-02-04T16:05:00+07:00')
-      one('.countdown,.clock').hidden = true
+      clock.hidden = true
       const copy = one('.open-title')
       if (copy && !customClock) copy.textContent = finished ? 'Thank you for joining PDSC 2027.' : 'The conference is underway.'
     }
@@ -143,11 +177,10 @@ function programme() {
   update(true)
 
   // Serialize rapid guest selections so each write sees the last saved session.
-  let pending = Promise.resolve()
   for (const button of all('[data-plan]')) {
     button.onclick = () => {
       button.disabled = true
-      pending = pending.then(async () => {
+      programmeWrites = programmeWrites.then(async () => {
         const csrf = one('meta[name=csrf-token]').content
         const add = button.getAttribute('aria-pressed') !== 'true'
         const response = await fetch('/participant/plan/' + button.dataset.plan, {
@@ -172,7 +205,7 @@ function programme() {
   for (const link of all('a[href="/login"]')) link.onclick = event => {
     if (!one('[data-plan]:disabled')) return
     event.preventDefault()
-    pending.then(() => location.assign(link.href))
+    programmeWrites.then(() => location.assign(link.href))
   }
 
   const dialog = one('dialog')
@@ -182,7 +215,7 @@ function programme() {
       const response = await fetch('/programme/' + trigger.dataset.event + '?fragment=1')
       if (!response.ok) throw Error('Details unavailable')
       const markup = await response.text()
-      if (dialog.open) return
+      if (dialog.open || !trigger.isConnected) return
       dialog.innerHTML = markup
       opener = trigger
       dialog.showModal()
@@ -194,64 +227,72 @@ function programme() {
       dialog.close()
     }
   }
-  dialog.addEventListener('close', () => {
+  dialog.onclose = () => {
     if (opener?.isConnected && !opener.closest('[hidden]')) opener.focus()
-  })
-}
-
-for (const button of all('[data-video]')) {
-  button.onclick = () => {
-    const frame = document.createElement('iframe')
-    frame.src = 'https://www.youtube-nocookie.com/embed/' + button.dataset.video
-    frame.title = 'PDSC 2027 · ' + button.parentNode.querySelector('.stream-day').textContent
-    frame.allowFullscreen = true
-    one('#player').replaceChildren(frame)
-    frame.scrollIntoView({ block:'center' })
   }
 }
-if (one('.query') && !one('.admin')) {
-  const compact = matchMedia('(max-width:600px)')
-  const setHint = () => { one('.query').placeholder = compact.matches ? 'Search sessions' : 'Search sessions or speakers' }
-  setHint()
-  compact.addEventListener('change', setHint)
-}
-navigation()
-countdown()
-programme()
-tiltCards()
-if (window.requestIdleCallback) requestIdleCallback(decorate, { timeout:1200 })
-else setTimeout(decorate, 200)
 
-const attendanceForm = one('[data-attendance]')
-if (attendanceForm) attendanceForm.onsubmit = async event => {
-  event.preventDefault()
-  const button = attendanceForm.querySelector('[type=submit]')
-  const output = attendanceForm.querySelector('[role=status]')
-  const session = attendanceForm.elements.session
-  if (button.disabled) return
-  button.disabled=true
-  button.textContent='Checking…'
-  try {
-    const response=await fetch(attendanceForm.action,{
-      method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams(new FormData(attendanceForm))
-    })
-    const result=response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : null
-    output.textContent=result?.message || 'Sign in again before confirming attendance.'
-    output.classList.toggle('accepted',response.ok)
-    output.classList.toggle('denied',!response.ok)
-    if(response.ok){
-      attendanceForm.elements.code.value=''
-      const option=Array.from(session.options).find(item=>Number(item.value)===result.sessionId)
-      if(option && !option.textContent.trim().endsWith('✓')) option.textContent=option.textContent.trim()+' ✓'
-      if(result.eligible) attendanceForm.querySelector('.attendance-certificate').hidden=false
+const compactSearch = matchMedia('(max-width:600px)')
+function updateSearchHint() {
+  const query = one('.query')
+  if (query && !one('.admin')) query.placeholder = compactSearch.matches ? 'Search sessions' : 'Search sessions or speakers'
+}
+compactSearch.addEventListener('change', updateSearchHint)
+
+function initConferencePage() {
+  countdown()
+  programme()
+  updateSearchHint()
+  for (const button of all('[data-video]')) {
+    button.onclick = () => {
+      const frame = document.createElement('iframe')
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + button.dataset.video
+      frame.title = 'PDSC 2027 · ' + button.parentNode.querySelector('.stream-day').textContent
+      frame.allowFullscreen = true
+      one('#player').replaceChildren(frame)
+      frame.scrollIntoView({ block:'center' })
     }
-  } catch {
-    output.textContent='Could not confirm attendance. Check your connection and try again.'
-    output.classList.remove('accepted')
-    output.classList.add('denied')
-  } finally {
-    output.hidden=false
-    button.disabled=false
-    button.textContent='Confirm'
   }
+
+  const attendanceForm = one('[data-attendance]')
+  if (attendanceForm) attendanceForm.onsubmit = async event => {
+    event.preventDefault()
+    const button = attendanceForm.querySelector('[type=submit]')
+    const output = attendanceForm.querySelector('[role=status]')
+    const session = attendanceForm.elements.session
+    if (button.disabled) return
+    button.disabled=true
+    button.textContent='Checking…'
+    try {
+      const response=await fetch(attendanceForm.action,{
+        method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams(new FormData(attendanceForm))
+      })
+      const result=response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : null
+      output.textContent=result?.message || 'Sign in again before confirming attendance.'
+      output.classList.toggle('accepted',response.ok)
+      output.classList.toggle('denied',!response.ok)
+      if(response.ok){
+        attendanceForm.elements.code.value=''
+        const option=Array.from(session.options).find(item=>Number(item.value)===result.sessionId)
+        if(option && !option.textContent.trim().endsWith('✓')) option.textContent=option.textContent.trim()+' ✓'
+        if(result.eligible) attendanceForm.querySelector('.attendance-certificate').hidden=false
+      }
+    } catch {
+      output.textContent='Could not confirm attendance. Check your connection and try again.'
+      output.classList.remove('accepted')
+      output.classList.add('denied')
+    } finally {
+      output.hidden=false
+      button.disabled=false
+      button.textContent='Confirm'
+    }
+  }
+}
+
+navigation()
+if (!one('[data-portal-root]')) initConferencePage()
+if (landing) {
+  homepageMotion()
+  if (window.requestIdleCallback) requestIdleCallback(decorate, { timeout:1200 })
+  else setTimeout(decorate, 200)
 }

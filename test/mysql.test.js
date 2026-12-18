@@ -188,7 +188,7 @@ test('MySQL and HTTP integration', { skip: !process.env.TEST_DB_NAME }, async t 
     await unlock(csrf(locked), '111111').expect(403)
     await unlock(csrf(locked), '111111').expect(429)
     await agent.post('/logout').type('form').send({ csrf: csrf(locked) }).expect(303)
-    await agent.get('/participant').expect(200, /Register free/)
+    await agent.get('/participant').expect(200, /Participant sign-in/)
   })
   await t.test('admin sign-in denies unlisted users and production cookies use HTTPS', async () => {
     claims = { ...claims, sub: randomUUID(), email: 'unlisted@example.org' }

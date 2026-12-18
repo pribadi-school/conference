@@ -1,17 +1,18 @@
 <div class="dashboard-head">
   <div class="letter-heading">
     <% if (partners.length) { %><span class="cap letter-label">Shared with <%= partners.join(' & ') %> · both can edit</span><% } %>
-    <h1 class="h1">My session</h1>
+    <h1 class="h1">My Topic</h1>
   </div>
   <span class="pill gold"><%= statusLabel %></span>
 </div>
-<% if (!selected) { %><p class="editor card">Your session assignment will appear here once the committee links it to your profile.</p><% } else { %>
-<% if (assigned.length > 1) { %><nav class="editor-controls" aria-label="Your sessions">
-  <% for (const item of assigned) { %><a class="action" aria-current="<%= item.id === selected.id ? 'page' : 'false' %>" href="/speaker/session?id=<%= item.id %>">Session on <%= item.date || 'a date to be confirmed' %><%= item.starts ? ' · ' + item.starts.slice(0,5) + ' WIB' : '' %></a><% } %>
+<% if (!speaker) { %><p class="editor card">Contact the committee to link your speaker profile.</p><% } else { %>
+<% if (assigned.length > 1 || personal) { %><nav class="editor-controls" aria-label="Your topics">
+  <% if (personal) { %><a class="action" aria-current="<%= selected ? 'false' : 'page' %>" href="/speaker/session?id=topic">Unscheduled Topic</a><% } %>
+  <% for (const item of assigned) { %><a class="action" aria-current="<%= item.id === selected?.id ? 'page' : 'false' %>" href="/speaker/session?id=<%= item.id %>">Session on <%= item.date || 'a date to be confirmed' %><%= item.starts ? ' · ' + item.starts.slice(0,5) + ' WIB' : '' %></a><% } %>
 </nav><% } %>
 <% if (saved) { %><p class="save-note" role="status"><%= saved === 'submit' ? 'Submitted for committee review.' : 'Draft saved.' %></p><% } %>
 <ol class="session-steps" aria-label="Session preparation"><li>Title and topic</li><li>Abstract</li><li>Presentation</li><li>References</li></ol>
-<form class="session-editor" data-edit action="/speaker/session/<%= selected.id %>" method="post">
+<form class="session-editor" data-edit action="/speaker/session/<%= selected?.id || 'topic' %>" method="post">
   <input name="revision" type="hidden" value="<%= previous.id || 0 %>">
   <input name="refs" type="hidden" value="<%= JSON.stringify(previous.refs || []) %>">
   <input name="related" type="hidden" value="<%= JSON.stringify(previous.related || []) %>">
@@ -59,14 +60,14 @@
       <button type="button" class="action btn" data-add-ref>+ Add</button>
     </div>
   </section>
-  <section class="editor card rv">
+  <% if (selected) { %><section class="editor card rv">
     <h2>Related sessions</h2><p>Connect your session with colleagues whose topics fit together.</p>
     <div data-list="related"></div>
     <div class="field-actions"><label class="lbl grow">Link a session<select class="fld" data-related>
       <option value="">Choose a session…</option>
       <% for (const row of rows.filter(row => row.id !== selected.id)) { %><option value="<%= row.id %>">Day <%= row.day %> · <%= row.meta %> · <%= row.title %></option><% } %>
     </select></label><button type="button" class="action btn" data-connect>Connect</button></div>
-  </section>
+  </section><% } %>
   <section class="editor card rv">
     <% if (submission?.comment) { %><p class="committee-note"><strong>Committee comment</strong><br><%= submission.comment %></p><% } %>
     <p role="status" data-feedback hidden></p>

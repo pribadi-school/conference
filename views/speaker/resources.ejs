@@ -5,7 +5,9 @@
   </section>
   <section class="editor card rv"><h2>Speaker guide</h2><p>Instructions for preparing, recording and sharing your session.</p>
     <a href="/speaker/guide">Read the bilingual guide →</a>
-    <div class="editor-controls"><a href="/speaker/guide/en.pdf">English PDF</a><a href="/speaker/guide/id.pdf" lang="id">PDF Bahasa Indonesia</a></div>
+    <% if (availableGuidePdfs.length) { %><div class="editor-controls">
+      <% for (const pdf of availableGuidePdfs) { %><a href="/speaker/guide/<%= pdf.file %>" lang="<%= pdf.lang %>"><%= pdf.label %></a><% } %>
+    </div><% } %>
   </section>
   <section class="editor card rv"><h2>PDSC 2027 logo</h2><p>High-resolution conference logo for the top right of your slides.</p><a href="/assets/logo/pdsc-h-colorT.png" download="PDSC-2027-logo.png">Download logo ↓</a></section>
 </div>

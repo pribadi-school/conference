@@ -5,7 +5,7 @@
     <strong class="announcement-title"><%= a.title %></strong>
     <span class="announcement-body"><%= a.body %></span>
   <% if (!a.read_at) { %>
-    <form method="post" action="/announcements/<%= a.id %>/read">
+    <form method="post" action="/announcements/<%= a.id %>/read" data-portal-post>
       <input type="hidden" name="csrf" value="<%= csrf %>">
       <button class="edit-plan btn">Mark as read</button>
     </form>

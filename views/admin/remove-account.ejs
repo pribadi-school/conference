@@ -1,0 +1,8 @@
+<details class="committee-details">
+  <summary>Remove <%= kind %></summary>
+  <form method="post" action="<%= action %>/remove" class="detail-fields">
+    <%- include('token') %>
+    <p>Remove <strong><%= name %></strong> from the active list and disable their <%= kind %> portal access? Their records will be kept for restoration.</p>
+    <div><button type="submit" class="action red-action btn">Confirm removal</button></div>
+  </form>
+</details>

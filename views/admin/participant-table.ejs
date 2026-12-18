@@ -1,8 +1,9 @@
 <% if (!people.length) { %><p>No participants to display.</p><% } else { %>
 <div class="table-scroll" role="region" aria-label="Participant results" tabindex="0"><table class="committee-table">
-  <thead><tr><th>Name</th><th>Email</th><th>In plan</th><th>Day 1–4 attended</th><th>Certificate</th></tr></thead><tbody>
+  <thead><tr><th>Name</th><th>Email</th><th>In plan</th><th>Day 1–4 attended</th><th>Certificate</th><th>Actions</th></tr></thead><tbody>
     <% for (const row of people) { %><tr><td><strong><%= row.name %></strong><small><%= row.institution %> · <%= row.city %></small></td>
       <td><%= row.email %></td><td><%= row.count %></td><td><%= row.attendance.map(item=>item.count||0).join(' · ') %></td>
-      <td><%- include('status',{status:row.certificate_id?'Issued':row.eligible?'Eligible':'Pending'}) %></td></tr><% } %>
+      <td><%- include('status',{status:row.certificate_id?'Issued':row.eligible?'Eligible':'Pending'}) %></td>
+      <td><%- include('remove-account',{kind:'participant',action:'/admin/participants/'+row.user_id,name:row.name}) %></td></tr><% } %>
   </tbody></table></div>
 <% } %>

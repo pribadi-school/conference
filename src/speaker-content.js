@@ -1,6 +1,7 @@
 const { transaction } = require('./db')
 const { audit } = require('./accounts')
 const { languages } = require('./programme')
+const { speakerRoles } = require('./speaker-roster')
 
 class EditError extends Error {
   constructor(message, status = 422) {
@@ -37,6 +38,7 @@ function list(body, key, max) {
 function profileInput(body) {
   const name = field(body, 'name', 255)
   const role = field(body, 'role', 255)
+  if (!speakerRoles.includes(role)) throw new EditError('Choose Keynote Speaker or Speaker.')
   const bio = field(body, 'bio', 4000)
   const tone = field(body, 'tone', 8) || 'none'
   const zoom = Number(body.zoom || 1)
@@ -68,6 +70,7 @@ function sessionInput(body, submitting, id) {
     return { type: ref.type, text: ref.text.trim() }
   })
   const related = [...new Set(list(body, 'related', 20))]
+  if (!id && related.length) throw new EditError('Related sessions can be added after scheduling.')
   if (related.some(value => !Number.isSafeInteger(value) || value <= 0 || value === id)) {
     throw new EditError('Choose a different conference session to connect.')
   }
@@ -82,7 +85,9 @@ function sessionInput(body, submitting, id) {
 
 async function roster(db, email, lock = false) {
   const [[row]] = await db.execute(
-    'SELECT sp.id,sp.display_name,sp.field FROM speaker_allowlist a JOIN speakers sp ON sp.id=a.speaker_id WHERE a.email=? AND a.active=1' +
+    `SELECT sp.id,sp.display_name,sp.field FROM speaker_allowlist a JOIN speakers sp ON sp.id=a.speaker_id
+    LEFT JOIN removed_speakers removed ON removed.speaker_id=sp.id
+    WHERE a.email=? AND a.active=1 AND removed.speaker_id IS NULL` +
     (lock ? ' FOR UPDATE' : ''), [email])
   return row
 }
@@ -103,13 +108,20 @@ async function saveSession(pool, user, id, body) {
   if (!submitting && body.intent !== 'draft') throw new EditError('Choose Save draft or Submit for review.')
   const values = sessionInput(body, submitting, id)
   return transaction(pool, async db => {
+    if (id) await db.execute('SELECT id FROM sessions WHERE id=? FOR UPDATE', [id])
     const speaker = await roster(db, user.email, true)
-    const [[session]] = speaker ? (await db.execute(`SELECT s.id FROM sessions s
+    if (!speaker) throw new EditError('Your speaker profile could not be found.', 404)
+    const [[session]] = id ? (await db.execute(`SELECT s.id FROM sessions s
       JOIN session_speakers link ON link.session_id=s.id
       WHERE s.id=? AND link.speaker_id=? FOR UPDATE`, [id, speaker.id])) : [[]]
-    if (!session) throw new EditError('This session is not assigned to your account.', 404)
+    if (id && !session) throw new EditError('This session is not assigned to your account.', 404)
+    const owner = id ? 'session_id' : 'topic_speaker_id'
     const [[previous]] = await db.execute(
-      'SELECT id FROM session_revisions WHERE session_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE', [id])
+      `SELECT id FROM session_revisions WHERE ${owner}=? ORDER BY id DESC LIMIT 1 FOR UPDATE`, [id || speaker.id])
+    if (!id && !previous) {
+      const [[assigned]] = await db.execute('SELECT session_id FROM session_speakers WHERE speaker_id=? LIMIT 1', [speaker.id])
+      if (assigned) throw new EditError('Your session has been assigned. Reload My Topic to continue.', 409)
+    }
     checkRevision(body, previous)
     if (values.related.length) {
       const placeholders = values.related.map(() => '?').join(',')
@@ -117,8 +129,8 @@ async function saveSession(pool, user, id, body) {
       if (rows.length !== values.related.length) throw new EditError('Choose sessions from the programme.')
     }
     await db.execute(`INSERT INTO session_revisions
-      (session_id,author_id,action,title,topic,language_code,abstract_text,slides_link,keywords,refs,related)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?)`, [id, user.id, submitting ? 'submitted' : 'draft', values.title,
+      (${owner},author_id,action,title,topic,language_code,abstract_text,slides_link,keywords,refs,related)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`, [id || speaker.id, user.id, submitting ? 'submitted' : 'draft', values.title,
       values.topic, values.language_code, values.abstract_text, values.slides_link,
       JSON.stringify(values.keywords), JSON.stringify(values.refs), JSON.stringify(values.related)])
     await audit(db, user.id, submitting ? 'speaker.session.submitted' : 'speaker.session.draft')

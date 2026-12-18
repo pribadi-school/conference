@@ -29,6 +29,7 @@ test('committee workflows against MySQL',{skip:!process.env.TEST_COMMITTEE_DB_NA
   await seed(pool)
   const committeeEmail='committee-'+randomUUID()+'@example.org'
   const schoolEmail='speaker-'+randomUUID()+'@pribadidepok.sch.id'
+  const pendingEmail='pending-'+randomUUID()+'@pribadidepok.sch.id'
   const participantEmail='visitor-'+randomUUID()+'@example.org'
   const settings=config({SESSION_SECRET:randomUUID(),GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'test',ADMIN_EMAILS:committeeEmail,MAIL_HOST:'smtp.example.org',MAIL_FROM:'event@example.org'})
   const identities=new Map()
@@ -39,7 +40,7 @@ test('committee workflows against MySQL',{skip:!process.env.TEST_COMMITTEE_DB_NA
     },
     async finish(url){
       const email=identities.get(url.searchParams.get('state'))
-      return {sub:email,email,name:email.split('@')[0],email_verified:true,hd:email===schoolEmail?'pribadidepok.sch.id':undefined}
+      return {sub:email,email,name:email.split('@')[0],email_verified:true,hd:[schoolEmail,pendingEmail].includes(email)?'pribadidepok.sch.id':undefined}
     }
   }
   const app=createApp(settings,pool,provider)
@@ -49,11 +50,11 @@ test('committee workflows against MySQL',{skip:!process.env.TEST_COMMITTEE_DB_NA
   const guest=request(app)
   const csrf=response=>response.text.match(/name="csrf-token" content="([a-f0-9]+)"/)?.[1]||
     response.text.match(/name="csrf" value="([a-f0-9]+)"/)?.[1]
-  async function enter(agent,start,email){
+  async function enter(agent,start,email,expected=303){
     const initial=await agent.get(start).expect(302)
     const callback=new URL(initial.headers.location)
     identities.set(callback.searchParams.get('state'),email)
-    await agent.get(callback.pathname+callback.search).expect(303)
+    await agent.get(callback.pathname+callback.search).expect(expected)
   }
   await enter(admin,'/auth/google?portal=admin',committeeEmail)
   await enter(participant,'/auth/google',participantEmail)
@@ -69,10 +70,12 @@ test('committee workflows against MySQL',{skip:!process.env.TEST_COMMITTEE_DB_NA
   const post=(path,body={})=>admin.post('/admin/'+path).type('form').send({csrf:token,...body})
   await post('roster/4',{email:schoolEmail,active:'1'}).expect(303)
   await enter(speaker,'/speaker/auth/google',schoolEmail)
+  await admin.get('/admin/submissions').expect(200,/\/admin\/programme\?speaker=4[^>]*>Assign a session/)
+  await admin.get('/admin/programme?speaker=4').expect(200,/Assign a session to/)
   const speakerToken=csrf(await speaker.get('/speaker/profile').expect(200))
   const bio=Array(90).fill('Teaching').join(' ')
   await speaker.post('/speaker/profile').set('X-CSRF-Token',speakerToken).field('revision','0').field('intent','complete')
-    .field('name','Private Teacher').field('role','English teacher').field('bio',bio).expect(200)
+    .field('name','Private Teacher').field('role','Speaker').field('bio',bio).expect(200)
   const [[profile]]=await pool.query('SELECT id FROM speaker_revisions WHERE speaker_id=4 ORDER BY id DESC LIMIT 1')
   const draft={revision:'0',intent:'draft',title:'Private working title',topic:'Reading',lang:'EN',link:'https://example.org/slides',abstract:bio,related:'[2]',refs:'[{"type":"Citation","text":"Reference for workshop"}]'}
   await speaker.post('/speaker/session/4').set('X-CSRF-Token',speakerToken).type('form').send(draft).expect(200)
@@ -83,6 +86,29 @@ test('committee workflows against MySQL',{skip:!process.env.TEST_COMMITTEE_DB_NA
   function action(kind,id,command,body){
     return post('revisions/'+kind+'/'+id+'/'+command,{review:'0',publication:'0',...body})
   }
+  await t.test('a speaker can submit a topic before scheduling and keep the review after assignment',async()=>{
+    const pending=request.agent(app)
+    await enter(pending,'/speaker/auth/google',pendingEmail)
+    const [[{speaker_id}]]=await pool.execute('SELECT speaker_id FROM speaker_allowlist WHERE email=?',[pendingEmail])
+    const page=await pending.get('/speaker/session').expect(200,/My Topic/).expect(/action="\/speaker\/session\/topic"/)
+    const save=body=>pending.post('/speaker/session/topic').set('X-CSRF-Token',csrf(page)).type('form').send(body)
+    const topic={...draft,title:'Unscheduled reading workshop',related:'[]'}
+    await save(topic).expect(200)
+    const [[first]]=await pool.execute('SELECT id FROM session_revisions WHERE topic_speaker_id=?',[speaker_id])
+    await save({...topic,intent:'submit',revision:String(first.id)}).expect(200)
+    await save(topic).expect(409)
+    const [[submitted]]=await pool.execute("SELECT id FROM session_revisions WHERE topic_speaker_id=? AND action='submitted'",[speaker_id])
+    await speaker.get('/speaker/session').expect(200).expect(r=>assert.doesNotMatch(r.text,/Unscheduled reading workshop/))
+    await admin.get('/admin/submissions').expect(200,/Unscheduled Topics/).expect(/Unscheduled reading workshop/)
+    await action('session',submitted.id,'approve',{comment:'Topic approved'}).expect(303)
+    const [[approval]]=await pool.execute('SELECT id FROM session_reviews WHERE revision_id=?',[submitted.id])
+    await action('session',submitted.id,'publish',{review:String(approval.id)}).expect(409)
+    await post('programme/44/edit',{day:'4',primary:String(speaker_id)}).expect(303)
+    await pending.get('/speaker/session').expect(200,/action="\/speaker\/session\/44"/).expect(/Topic approved/)
+    await admin.get('/admin/revisions/session/'+submitted.id).expect(200,/Publish approved revision/)
+    await action('session',submitted.id,'publish',{review:String(approval.id)}).expect(303)
+    await guest.get('/programme/44').expect(200,/Unscheduled reading workshop/)
+  })
   await t.test('profile can be published independently of session review',async()=>{
     await guest.get('/programme/4').expect(200).expect(r=>assert.doesNotMatch(r.text,/Private Teacher|Private working title/))
     await action('profile',profile.id,'publish').expect(409)
@@ -145,7 +171,7 @@ test('committee workflows against MySQL',{skip:!process.env.TEST_COMMITTEE_DB_NA
     const sent=[]
     await processMail(pool,{sendMail:async item=>sent.push(item)},settings.mail)
     await processMail(pool,{sendMail:async item=>sent.push(item)},settings.mail)
-    assert.deepEqual(sent.map(item=>item.to),[schoolEmail])
+    assert.deepEqual(sent.map(item=>item.to).sort(),[pendingEmail,schoolEmail].sort())
     await admin.get('/admin/participants.csv?q=formula').expect(200).expect('Content-Type',/text\/csv/).expect(r=>assert.match(r.text,/"'=Formula example"/))
     const lib=await admin.get('/admin/resources').expect(200)
     const version=lib.text.match(/name="version" value="([a-f0-9]+)"/)[1]
@@ -157,6 +183,28 @@ test('committee workflows against MySQL',{skip:!process.env.TEST_COMMITTEE_DB_NA
     await post('programme/visibility',{visible:'0',day:'1'}).expect(303)
     await guest.get('/').expect(200,/The programme will be announced soon/)
     await guest.get('/programme/4').expect(404)
+  })
+  await t.test('committee removal blocks each portal and restoring retains existing records',async()=>{
+    const [[{id:participantId}]]=await pool.execute('SELECT id FROM users WHERE email=?',[participantEmail])
+    await admin.get('/admin/participants').expect(200,/Confirm removal/)
+    await admin.get('/admin/submissions').expect(200,/Remove speaker/)
+    await admin.post('/admin/roster/4/remove').type('form').send({}).expect(403)
+    await post('roster/4/remove').expect(303)
+    await admin.get('/admin/submissions').expect(200,/Removed Speakers/)
+    await participant.get('/programme/4').expect(200).expect(r=>assert.doesNotMatch(r.text,/Private Teacher/))
+    await speaker.get('/speaker/session').expect(302).expect('Location','/speaker')
+    await enter(request.agent(app),'/speaker/auth/google',schoolEmail,403)
+    await post('programme/44/edit',{day:'4',primary:'4'}).expect(422)
+    await post('participants/'+participantId+'/remove').expect(303)
+    await admin.get('/admin/participants').expect(200,/Removed Participants/)
+    await admin.get('/admin/participants.csv').expect(200).expect(r=>assert.ok(!r.text.includes(participantEmail)))
+    await participant.get('/participant').expect(200).expect(r=>assert.doesNotMatch(r.text,/sidebar-nav/))
+    await enter(request.agent(app),'/auth/google',participantEmail,403)
+    await post('roster/4/restore').expect(303)
+    await post('participants/'+participantId+'/restore').expect(303)
+    await speaker.get('/speaker/profile').expect(200,/Private Teacher/)
+    await participant.get('/participant').expect(200,/sidebar-nav/)
+    await participant.get('/programme/4').expect(200,/Private Teacher/)
   })
   await post('lock').expect(303)
   await admin.get('/admin/revisions/profile/'+profile.id).expect(303).expect('Location','/admin/pin')

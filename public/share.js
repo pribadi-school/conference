@@ -17,20 +17,29 @@ function drawShareBrand(g, width, top, school, symbol) {
   g.save();
   g.font = '800 36px "Plus Jakarta Sans", sans-serif';
   const wordmark = 'Pribadi Depok', textWidth = g.measureText(wordmark).width;
-  const schoolWidth = 276, symbolWidth = 77, gap = 24;
-  const total = schoolWidth + symbolWidth + textWidth + 4 * gap;
-  const left = (width - total) / 2, iconLeft = left + schoolWidth + 2 * gap, textLeft = iconLeft + symbolWidth + gap;
+  const schoolWidth = 276, symbolWidth = 77, dividerSpace = 64, wordmarkSpace = 17;
+  const total = schoolWidth + dividerSpace + symbolWidth + wordmarkSpace + textWidth;
+  const left = (width - total) / 2;
+  const iconLeft = left + schoolWidth + dividerSpace, textLeft = iconLeft + symbolWidth + wordmarkSpace;
   if (school) {
     const schoolHeight = schoolWidth * school.height / school.width;
     g.drawImage(school, left, top + (88 - schoolHeight) / 2, schoolWidth, schoolHeight);
   }
-  if (symbol) g.drawImage(symbol, iconLeft, top + 7, symbolWidth, symbolWidth * symbol.height / symbol.width);
-  g.fillStyle = '#e83753';
-  g.fillRect(textLeft - 12, top + 4, 2, 82);
+  if (symbol) {
+    const symbolHeight = symbolWidth * symbol.height / symbol.width;
+    g.drawImage(symbol, iconLeft, top + (88 - symbolHeight) / 2, symbolWidth, symbolHeight);
+  }
+  g.save();
+  g.translate(left + schoolWidth + dividerSpace / 2, top + 44);
+  g.scale(.6, 1);
+  g.fillStyle = '#9fb3ce';
+  g.font = '400 48px Inter, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('|', 0, 0);
+  g.restore();
   g.fillStyle = '#fff';
   g.fillText(wordmark, textLeft, top + 29);
-  g.font = '400 57px Inter, sans-serif';
-  g.fillText('|', left + schoolWidth + 14, top + 60);
   g.fillStyle = '#a9cbf5';
   g.font = '600 16px Inter, sans-serif';
   g.fillText('SCHOOL CONFERENCE', textLeft, top + 53);
@@ -84,6 +93,7 @@ function drawShare(o, done) {
 
 function sharing() {
   const panel = one('.share-layout')
+  const placeholder = panel.querySelector('.card-placeholder')
   const output = one('.card-output')
   const download = one('.download')
   const generate = one('.generate')
@@ -95,7 +105,7 @@ function sharing() {
   function reset() {
     revision++
     download.hidden = output.hidden = true
-    one('.card-placeholder').hidden = false
+    placeholder.hidden = false
     generate.disabled = false
     generate.textContent = 'Create my card'
   }
@@ -132,11 +142,11 @@ function sharing() {
       name: panel.dataset.name, initials: panel.dataset.initials,
       role: speaker ? 'PDSC 2027 · SPEAKER' : 'PDSC 2027 · PARTICIPANT',
       label: speaker ? "I'M SPEAKING AT" : "I'M ATTENDING", accent: speaker ? "gold" : undefined }, url => {
-      if (current !== revision) return
+      if (!panel.isConnected || current !== revision) return
       download.download = (speaker ? 'PDSC2027-speaking-' : 'PDSC2027-attending-') + fmt + '.png'
       download.href = output.src = url
       output.hidden = download.hidden = false
-      one('.card-placeholder').hidden = true
+      placeholder.hidden = true
       generate.disabled = false
       generate.textContent = 'Create again'
     })
@@ -151,4 +161,3 @@ function sharing() {
     } catch { caption.select(); notify('The caption is selected. Use Copy to save it.') }
   }
 }
-if (document.querySelector('.share-layout')) sharing()

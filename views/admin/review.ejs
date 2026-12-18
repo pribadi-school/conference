@@ -1,5 +1,5 @@
 <div class="dashboard-head">
-  <div class="letter-heading"><span class="cap letter-label">Reviewing <%= kind==='profile'?'speaker profile':'session submission' %></span><h1 class="h1"><%= item.display_name || item.title || 'Untitled draft' %></h1></div>
+  <div class="letter-heading"><span class="cap letter-label">Reviewing <%= kind==='profile'?'speaker profile':item.topic_speaker_id?'unscheduled topic':'session submission' %></span><h1 class="h1"><%= item.display_name || item.title || item.topic || 'Untitled draft' %></h1></div>
   <a class="edit-plan btn" href="/admin/submissions">Back to submissions</a>
 </div>
 <% if (saved) { %><p class="save-note" role="status">Review updated.</p><% } %>
@@ -27,7 +27,9 @@
       <button class="action approval btn" formaction="/admin/revisions/<%= kind %>/<%= item.id %>/approve">Approve</button>
       <button class="action changes btn" formaction="/admin/revisions/<%= kind %>/<%= item.id %>/request-changes">Request revision</button>
     <% } %>
-    <% if (item.decision==='approved' && !(item.published_revision>=item.id)) { %>
+    <% if (item.topic_speaker_id && item.decision==='approved') { %>
+      <a class="action btn" href="/admin/programme?speaker=<%= item.topic_speaker_id %>">Assign a session to publish</a>
+    <% } else if (item.decision==='approved' && !(item.published_revision>=item.id)) { %>
       <button class="action navy btn" formaction="/admin/revisions/<%= kind %>/<%= item.id %>/publish">Publish approved revision</button>
     <% } %>
     <% if (item.published_revision===item.id) { %>

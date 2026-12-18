@@ -14,6 +14,15 @@
 
 <div class="landing">
 
+<div class="home-splash" aria-hidden="true">
+  <div class="splash-content">
+    <div class="splash-brand"><%- include('brand') %></div>
+    <div class="splash-track"><span></span></div>
+    <p>We Don't Just Teach, We Inspire!</p>
+  </div>
+</div>
+
+<span class="sky static-sky" aria-hidden="true"></span>
 <canvas id="setCanvas" aria-hidden="true" class="sky"></canvas>
 
 <header>
@@ -25,7 +34,7 @@
       <a href="#programme">Programme</a>
       <a href="#how">How to join</a>
       <a href="#faq">FAQ</a>
-      <a class="sign-up btn" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : flags.registration_open === "1" ? "Register free" : "Participant sign-in" %></a>
+      <a class="sign-up btn" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : flags.registration_open === "1" ? "Register" : "Participant sign-in" %></a>
     </nav>
     <button class="nav-toggle burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-mobile-nav">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
@@ -36,7 +45,7 @@
       <% for (const l of sections.slice(1)) { %>
         <a href="<%= l.href %>" class="mobile-link"><%= l.label %></a>
       <% } %>
-      <a class="mobile-link" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : flags.registration_open === "1" ? "Register free" : "Participant sign-in" %></a>
+      <a class="mobile-link" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : flags.registration_open === "1" ? "Register" : "Participant sign-in" %></a>
     </nav>
 </header>
 
@@ -67,7 +76,7 @@
   <div class="hero-actions in d3">
     <a class="google-cta btn" href="<%= registered ? "/participant/dashboard" : "/login" %>">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"></path><path fill="#34A853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.6H2.2v2.8A11 11 0 0 0 12 23z"></path><path fill="#FBBC05" d="M5.8 14a6.6 6.6 0 0 1 0-4.2V7H2.2a11 11 0 0 0 0 9.8z"></path><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7l3.6 2.8C6.7 7.2 9.1 5.4 12 5.4z"></path></svg>
-      <%= registered ? "My dashboard" : flags.registration_open === "1" ? "Register free with Google" : "Participant sign-in" %></a>
+      <%= registered ? "My dashboard" : flags.registration_open === "1" ? "Register with Google" : "Participant sign-in" %></a>
     <a class="programme-cta btn" href="#programme">View programme</a>
   </div>
   <div class="countdown in d4">
@@ -100,7 +109,7 @@
     <h2 class="about-title">Four days of learning from educators who teach every day.</h2>
   </div>
   <div class="about-copy rv">
-    <p class="about-first">Since 1995, Sekolah Pribadi Depok has believed that great schools are built by teachers who keep learning. In February 2027 we open our classrooms to everyone — online and free of charge.</p>
+    <p class="about-first">Since 1995, Sekolah Pribadi Depok has believed that great schools are built by teachers who keep learning. In February 2027 we open our classrooms to everyone.</p>
     <p class="about-last">Every session is led by a teacher or school leader of Sekolah Pribadi Depok, from elementary to high school, sharing practice that works in real classrooms. Choose the sessions that matter to you and join live online.</p>
   </div>
 </section>
@@ -238,22 +247,14 @@
   <p class="cta-label rv">Stay tuned</p>
   <h2 class="cta-title rv">Be part of this magnificent event.</h2>
   <p class="cta-copy rv">Free, online, and open to everyone. Sign in with your Google account and start building your programme.</p>
-  <a class="cta-button btn rv" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : flags.registration_open === "1" ? "Register free" : "Participant sign-in" %>
+  <a class="cta-button btn rv" href="<%= registered ? "/participant/dashboard" : "/login" %>"><%= registered ? "My dashboard" : flags.registration_open === "1" ? "Register" : "Participant sign-in" %>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
 </section>
 
 <footer class="footer">
   <div class="footer-inner">
-    <div class="footer-brand">
-      <%- include('brand') %>
-      <span class="footer-tagline">We Don't Just Teach, We Inspire!</span>
-    </div>
-    <div class="footer-details">
-      <span>Pribadi Depok School Conference 2027 · Depok, Indonesia</span>
-      <span>1–4 February 2027 · Online</span>
-      <a href="/speaker">Speaker portal</a>
-      <a href="/verify">Verify a certificate</a>
-    </div>
+    <%- include('brand') %>
+    <span class="footer-tagline">We Don't Just Teach, We Inspire!</span>
   </div>
 </footer>
 <dialog aria-label="Speaker details"></dialog>

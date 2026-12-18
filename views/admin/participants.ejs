@@ -1,7 +1,14 @@
 <div class="dashboard-head"><div class="letter-heading"><span class="cap letter-label">Registration and attendance</span><h1 class="h1">Participants</h1></div>
   <a class="action blue btn" href="/admin/participants.csv?<%= new URLSearchParams({q}) %>" download>Export CSV</a>
 </div>
+<% if (accessChange === 'remove' || accessChange === 'restore') { %><p class="save-note" role="status"><%= accessChange === 'remove' ? 'Participant removed.' : 'Participant restored.' %></p><% } %>
 <section class="editor card rv">
   <p><%= people.length %> <%= people.length===1?'participant':'participants' %><%= q?' matching “'+q+'”':'' %></p>
   <%- include('participant-table') %>
 </section>
+<% if (removedPeople.length) { %><section class="editor card rv">
+  <h2>Removed Participants</h2>
+  <% for (const row of removedPeople) { %>
+    <%- include('restore-account',{action:'/admin/participants/'+row.user_id,name:row.name,email:row.email}) %>
+  <% } %>
+</section><% } %>

@@ -9,11 +9,11 @@
   <link rel="stylesheet" href="<%= asset('speaker.css') %>">
   <link rel="stylesheet" href="<%= asset('admin.css') %>">
   <title>Master control · PDSC 2027</title>
-  <script defer src="<%= asset('conference.js') %>" data-three="<%= asset('vendor/three.min.js') %>" data-scene="<%= asset('scene.js') %>"></script>
+  <script defer src="<%= asset('conference.js') %>"></script>
 </head>
 <body>
 <div class="frame">
-  <canvas id="setCanvas" class="sky" aria-hidden="true"></canvas>
+  <span class="sky static-sky" aria-hidden="true"></span>
   <main class="pin-frame">
     <form class="pin-card pop" action="/admin/pin" method="post">
       <%- include('token') %>
