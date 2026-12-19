@@ -13,20 +13,6 @@ function notify(message) {
   notify.timeout = setTimeout(() => { toast.hidden = true }, 5000)
 }
 
-function decorate() {
-  const canvas = one('#setCanvas')
-  if (document.hidden || reduced.matches || !canvas || matchMedia('(max-width: 600px)').matches || navigator.connection?.saveData ||
-      navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2) return
-  function script(src, ready) {
-    const tag = document.createElement('script')
-    tag.src = src
-    if (ready) tag.onload = ready
-    document.head.appendChild(tag)
-  }
-  const assets = one('script[data-three]')?.dataset
-  if (assets) script(assets.three, () => script(assets.scene))
-}
-
 function homepageMotion() {
   if (reduced.matches) return
   if (window.IntersectionObserver) {
@@ -291,8 +277,4 @@ function initConferencePage() {
 
 navigation()
 if (!one('[data-portal-root]')) initConferencePage()
-if (landing) {
-  homepageMotion()
-  if (window.requestIdleCallback) requestIdleCallback(decorate, { timeout:1200 })
-  else setTimeout(decorate, 200)
-}
+if (landing) homepageMotion()

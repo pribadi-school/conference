@@ -5,6 +5,7 @@ const { audit } = require('./accounts')
 const { lockRoster, addRosterSpeaker } = require('./speaker-roster')
 const { EditError } = require('./speaker-content')
 const { saveQuestion } = require('./daily')
+const { dailyPage, dailySubmit } = require('./daily-routes')
 const { photoRoot,keyPattern } = require('./speaker-photos')
 const { submissions, reviewPage, changeReview } = require('./committee-review')
 const { conferenceSettings, saveSettings, resources } = require('./conference-settings')
@@ -14,6 +15,7 @@ const { text, integer, localInput, youtubeId, programmeEdit, moveSession, produc
 
 const navItems = [
   ['home','Dashboard','M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z'],
+  ['daily','Daily Challenge','M3 5h18v16H3zM3 10h18M8 3v4m8-4v4m-7 9 2 2 4-4'],
   ['submissions','Submissions','M6 3h9l4 4v14H6zM9 11h7m-7 4h7'],
   ['video','Rehearsal And Video','M3 6h14v12H3zm14 4 4-2v8l-4-2'],
   ['programme','Programme','M3 5h18v16H3zM3 10h18M8 3v4m8-4v4'],
@@ -56,6 +58,11 @@ function committeeRoutes(app,pool,settings) {
   const pageUrl = (page,req) => '/admin/'+page+'?day='+Math.max(1,Math.min(4,Number(req.body.day)||1))+'&saved=1'
   const editSettings = (action,page,callback) => write(action,()=>'/admin/'+page+'?saved=1',
     (db,req)=>saveSettings(db,callback(req.body)))
+
+  app.get('/admin/daily', async (req,res) => {
+    screen(res,'daily',await dailyPage(pool, settings, res.locals.user.id, req, 'admin'))
+  })
+  app.post('/admin/daily/:action', dailySubmit(pool, settings, 'admin'))
 
   app.get('/admin/submissions/live',async(req,res)=> {
     const {profiles,sessions,topics} = await submissions(pool)

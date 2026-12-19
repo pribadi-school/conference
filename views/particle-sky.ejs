@@ -1,0 +1,5 @@
+<div class="particle-sky" aria-hidden="true">
+  <span class="static-sky"></span>
+  <canvas id="setCanvas" data-three="<%= asset('vendor/three.min.js') %>"<% if (typeof hero !== 'undefined' && hero) { %> data-hero<% } %>></canvas>
+</div>
+<script defer src="<%= asset('scene.js') %>"></script>

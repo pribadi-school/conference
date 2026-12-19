@@ -1,12 +1,18 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Speaker portal · PDSC 2027</title>
+<link rel="stylesheet" href="<%= asset('shared.css') %>">
 <link rel="stylesheet" href="<%= asset('site.css') %>">
+</head>
+<body>
+<%- include('../particle-sky') %>
 <main><section>
   <h1>Speaker portal</h1>
   <p><%= message %></p>
   <a class="text" href="<%= back %>">Back to the portal</a>
 </section></main>
+</body>
 </html>

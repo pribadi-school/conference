@@ -17,7 +17,6 @@ const { dailyRoutes } = require('./daily-routes')
 const { access, login, audit } = require('./accounts')
 
 const destinations = { participant: '/participant', speaker: '/speaker', admin: '/admin' }
-const starts = { admin: '/auth/google?portal=admin' }
 
 function sessionOp(req, method) {
   return promisify(req.session[method]).call(req.session)
@@ -108,10 +107,6 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   publicVerification(app, pool)
   dailyRoutes(app, pool, settings)
   participantRoutes(app, pool, settings, sessionOp)
-  function signIn(res, portal) {
-    return res.render('page', { screen: 'login', portal, start: starts[portal] })
-  }
-
   for (const prefix of ['', '/speaker']) {
     const callback = settings.baseUrl + prefix + '/auth/google/callback'
     app.get(prefix + '/auth/google', loginLimit, async (req, res) => {
@@ -150,7 +145,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   speakerRoutes(app, pool, settings)
   app.use('/admin', (req, res, next) => {
     if (!res.locals.user?.admin) {
-      if (req.method === 'GET' && req.path === '/') return signIn(res, 'admin')
+      if (req.method === 'GET' && req.path === '/') return res.render('login', { registration: false, adminLogin: true })
       return problem(res, 403, 'Committee access required.')
     }
     next()

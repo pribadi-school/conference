@@ -14,7 +14,7 @@ const verifyPath = certificate => '/verify/' + certificate.verify_code
 
 async function attendanceDays(db, uid = null) {
   const [rows] = await db.execute(`SELECT a.user_id,COALESCE(c.day_id,slot.day_id) AS day,COUNT(*) AS count,
-      MAX(COALESCE(c.event_kind,s.kind)='keynote') AS keynote
+      MAX(COALESCE(c.event_kind='keynote',s.kind='keynote')) AS keynote
     FROM attendance a JOIN sessions s ON s.id=a.session_id
     LEFT JOIN attendance_credits c ON c.user_id=a.user_id AND c.session_id=a.session_id
     LEFT JOIN programme_slots slot ON slot.id=s.slot_id

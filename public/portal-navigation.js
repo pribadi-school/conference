@@ -6,6 +6,7 @@ const portalSearch = one('.topbar .search')
 const portalMenus = ['.sidebar-nav', '.mobile-nav']
 const portalPages = new Set(all('.sidebar-nav a[href]').map(link => new URL(link.href).pathname))
 let portalRequest
+let contentFade
 
 function isPortalPage(url) {
   if (url.origin !== location.origin) return false
@@ -55,6 +56,14 @@ async function navigatePortal(href, { historyMode = 'push', post, focusId } = {}
     portalMain.dataset.page = content.dataset.page
     document.title = page.title
     initPortalPage()
+    document.dispatchEvent(new CustomEvent('portal:page', { detail: content.dataset.page }))
+
+    contentFade?.cancel()
+    if (!reduced.matches && portalMain.animate) {
+      contentFade = portalMain.animate([{ opacity: 0.35 }, { opacity: 1 }], {
+        duration: 175, easing: 'ease-out'
+      })
+    }
 
     one('.content-column').scrollTop = 0
     window.scrollTo(0, 0)
@@ -93,6 +102,38 @@ portalSearch.addEventListener('submit', event => {
   event.preventDefault()
   url.search = new URLSearchParams(new FormData(portalSearch))
   navigatePortal(url)
+})
+
+const exitForm = one('form[data-portal-exit]')
+const exitPanel = one('.content-column')
+let portalExit
+exitForm.addEventListener('submit', async event => {
+  if (event.defaultPrevented) return
+  if (portalExit) {
+    event.preventDefault()
+    return
+  }
+  if (reduced.matches || !exitPanel.animate) return
+
+  event.preventDefault()
+  portalRequest?.abort()
+  document.documentElement.classList.add('portal-exiting')
+  const mobile = matchMedia('(max-width: 960px)').matches
+  const collapsed = mobile ? 'inset(0 0 94% 0)' : 'inset(0 94% 0 0)'
+  portalExit = exitPanel.animate([
+    { clipPath: 'inset(0 0 0 0)', opacity: 1, easing: 'cubic-bezier(.5,0,.65,1)' },
+    { clipPath: collapsed, opacity: 1, offset: .69, easing: 'ease-out' },
+    { clipPath: collapsed, opacity: 0 }
+  ], { duration: 610, fill: 'forwards' })
+  try { await portalExit.finished } catch {}
+  HTMLFormElement.prototype.submit.call(exitForm)
+})
+
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return
+  portalExit?.cancel()
+  portalExit = null
+  document.documentElement.classList.remove('portal-exiting')
 })
 
 document.addEventListener('submit', async event => {

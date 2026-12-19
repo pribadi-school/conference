@@ -1,0 +1,37 @@
+.portal-pet { position: fixed; inset: 0; z-index: 42; pointer-events: none }
+.portal-entry-active .portal-pet, .portal-exiting .portal-pet, html:has(dialog[open]) .portal-pet,
+html:has(.mobile-toggle[aria-expanded=true]) .portal-pet { visibility: hidden }
+.pet-cat {
+  position: absolute; top: 0; left: 0; width: 76px; height: 63px; padding: 0;
+  border: 0; border-radius: 18px; background: transparent; touch-action: none; cursor: grab; pointer-events: auto;
+}
+.pet-cat[data-state=carried] { cursor: grabbing }
+.pet-direction, .pet-drawing, .pet-previous { position: absolute; inset: 0; pointer-events: none }
+.pet-direction { transform: scaleX(var(--pet-facing, 1)) }
+.pet-drawing, .pet-previous {
+  background: url('pet/piko-sprites.webp') 0 100% / 400% 200% no-repeat;
+  transform-origin: center bottom; filter: drop-shadow(0 3px 2px #14233e35);
+}
+.pet-cat[data-state=walk] .pet-drawing { animation: piko-walk 560ms steps(1, end) infinite }
+.pet-cat[data-state=nap] .pet-drawing { background-position: 33.3333% 100%; animation: piko-nap 2.8s ease-in-out infinite }
+.pet-cat[data-state=roll] .pet-drawing { background-position: 66.6667% 100%; animation: piko-roll .9s ease-in-out }
+.pet-cat[data-state=pet] .pet-drawing { animation: piko-wiggle .37s ease-in-out 2 }
+.pet-cat[data-state=happy] .pet-drawing { animation: piko-hop .48s ease-out 2 }
+.pet-cat[data-state=carried] .pet-drawing { transform: translateY(-9px) rotate(-8deg) }
+.pet-bubble {
+  position: absolute; bottom: 57px; left: 50%; z-index: 1; transform: translateX(-50%);
+  padding: 4px 8px; border-radius: 11px; color: #203854; background: #fff8ed;
+  box-shadow: 0 2px 7px #143b5930; font: 700 11px Inter, sans-serif; white-space: nowrap; pointer-events: none;
+}
+.pet-bubble:empty { display: none }
+
+@keyframes piko-walk {
+  0% { background-position: 0 0 }
+  25% { background-position: 33.3333% 0 }
+  50% { background-position: 66.6667% 0 }
+  75%, 100% { background-position: 100% 0 }
+}
+@keyframes piko-nap { 50% { transform: scaleY(1.04) } }
+@keyframes piko-roll { 35% { transform: rotate(-17deg) } 70% { transform: rotate(13deg) } }
+@keyframes piko-wiggle { 25% { transform: rotate(-6deg) } 75% { transform: rotate(5deg) } }
+@keyframes piko-hop { 40% { transform: translateY(-9px) rotate(-4deg) } }

@@ -8,7 +8,8 @@
   <title>Pribadi Depok School Conference 2027</title>
   <link rel="stylesheet" href="<%= asset('shared.css') %>">
   <link rel="stylesheet" href="<%= asset('main.css') %>">
-  <script defer src="<%= asset('conference.js') %>" data-three="<%= asset('vendor/three.min.js') %>" data-scene="<%= asset('scene.js') %>"></script>
+  <link rel="stylesheet" href="<%= asset('page-transition.css') %>">
+  <script defer src="<%= asset('conference.js') %>"></script>
 </head>
 <body>
 
@@ -22,8 +23,7 @@
   </div>
 </div>
 
-<span class="sky static-sky" aria-hidden="true"></span>
-<canvas id="setCanvas" aria-hidden="true" class="sky"></canvas>
+<%- include('particle-sky', { hero: true }) %>
 
 <header>
   <div class="masthead">
@@ -254,6 +254,10 @@
 <footer class="footer">
   <div class="footer-inner">
     <%- include('brand') %>
+    <nav class="footer-portals" aria-label="Conference portals">
+      <a href="/speaker">Speaker portal</a>
+      <a href="/admin">Committee access</a>
+    </nav>
     <span class="footer-tagline">We Don't Just Teach, We Inspire!</span>
   </div>
 </footer>

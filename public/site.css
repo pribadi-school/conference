@@ -8,6 +8,7 @@ body {
   color: #fff; font: 1rem/1.55 Inter, sans-serif;
 }
 main {
+  position: relative;
   width: min(1120px, 90%); margin: 0 auto; padding: 3rem 0;
   display: grid; gap: 2rem; align-items: center;
 }
