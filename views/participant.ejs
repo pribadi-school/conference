@@ -13,11 +13,19 @@
   <link rel="stylesheet" href="<%= asset('portal.css') %>">
   <link rel="stylesheet" href="<%= asset('certificate.css') %>">
   <script defer src="<%= asset('conference.js') %>"></script>
-  <% if (adminPortal) { %><link rel="stylesheet" href="<%= asset('speaker.css') %>"><link rel="stylesheet" href="<%= asset('admin.css') %>"><script defer src="<%= asset('admin.js') %>"></script><script defer src="<%= asset('admin-hero.js') %>"></script><% } %>
-  <% if (!adminPortal) { %><script defer src="<%= asset('share.js') %>"></script><% } %>
+  <% if (adminPortal || speakerPortal) { %>
+    <link rel="stylesheet" href="<%= asset('photo-studio.css') %>">
+    <script defer src="<%= asset('photo-studio.js') %>"></script>
+  <% } %>
+  <% if (adminPortal) { %><link rel="stylesheet" href="<%= asset('speaker.css') %>"><link rel="stylesheet" href="<%= asset('admin.css') %>"><script defer src="<%= asset('admin.js') %>"></script><% } %>
+  <% if (!adminPortal) { %>
+    <script defer src="<%= asset('portrait-position.js') %>"></script>
+    <script defer src="<%= asset('share.js') %>"></script>
+  <% } %>
   <% if (speakerPortal) { %>
     <link rel="stylesheet" href="<%= asset('speaker.css') %>">
     <script defer src="<%= asset('speaker-generators.js') %>"></script>
+    <script defer src="<%= asset('speaker-portrait.js') %>"></script>
     <script defer src="<%= asset('speaker.js') %>"></script>
   <% } %>
   <script src="<%= asset('portal-entry.js') %>"></script>

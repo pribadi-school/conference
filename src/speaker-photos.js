@@ -2,7 +2,7 @@ const path = require('node:path')
 const fs = require('node:fs/promises')
 const { randomUUID } = require('node:crypto')
 const sharp = require('sharp')
-const { EditError } = require('./speaker-content')
+const { EditError, defaultCrop } = require('./speaker-content')
 const keyPattern = /^[a-f0-9-]{36}\.jpg$/
 const maxSize = 5 * 1024 * 1024
 const pixelLimit = 25_000_000
@@ -20,7 +20,8 @@ function photoRoot(settings) {
 
 async function newPhoto(settings, previous, photo, values, created) {
   if (!photo && !previous?.original_key) return {}
-  if (!photo && previous.tone === values.tone && Number(previous.zoom) === values.zoom) {
+  if (!photo && previous.tone === values.tone && Number(previous.zoom) === values.zoom &&
+      Number(previous.crop_x ?? defaultCrop.x) === values.cropX && Number(previous.crop_y ?? defaultCrop.y) === values.cropY) {
     return { originalKey: previous.original_key, photoKey: previous.photo_key }
   }
   const root = photoRoot(settings)
@@ -50,7 +51,11 @@ async function newPhoto(settings, previous, photo, values, created) {
   const image = sharp(original)
   const { width, height } = await image.metadata()
   const size = Math.max(1, Math.floor(Math.min(width, height) / values.zoom))
-  const { data, info } = await image.extract({ left: Math.floor((width-size)/2), top: Math.floor((height-size)/2.6), width: size, height: size })
+  const { data, info } = await image.extract({
+    left: Math.floor((width - size) * values.cropX),
+    top: Math.floor((height - size) * values.cropY),
+    width: size, height: size
+  })
     .resize(600, 600).removeAlpha().raw().toBuffer({ resolveWithObject: true })
   const dark = [14, 42, 92], middle = [74, 150, 232], light = [242, 248, 255]
   const mix = { none: 0, soft: 0.22, duo: 0.5 }[values.tone]

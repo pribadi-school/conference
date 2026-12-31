@@ -1,0 +1,34 @@
+<% const { jobs, presets, page, admin } = studio %>
+<div data-studio-results="<%= page %>/status" <%= jobs.some(job => job.status === 'queued' || job.status === 'processing') ? 'data-studio-pending' : '' %>>
+  <% if (!jobs.length) { %><p class="progress-note">Your generated portraits will appear here for review.</p><% } %>
+  <ul class="hero-photo-library studio-library">
+    <% for (const job of jobs) { const resultUrl = page + '/' + job.id + '/result'; %>
+      <li>
+        <% if (job.status === 'ready') { %><img src="<%= resultUrl %>" alt="" loading="lazy"><% } %>
+        <span class="hero-photo-label"><%= job.label %></span>
+        <span class="progress-note"><%= presets[job.preset]?.label %> · <%= {queued:'Queued',processing:'Editing your photo',ready:job.hero_photo_id ? 'Added to collage' : 'Ready for review',failed:'Edit failed'}[job.status] %></span>
+        <% if (job.status === 'failed') { %><span class="progress-note">Try another photo or check server access to image editing.</span><% } %>
+        <% if (job.status === 'ready') { %>
+          <div class="studio-actions">
+            <a class="edit-plan btn" href="<%= resultUrl %>" target="_blank" rel="noopener">View full image</a>
+            <a class="edit-plan btn" href="<%= resultUrl %>?download=1" download>Download WebP</a>
+          </div>
+          <% if (admin && !job.hero_photo_id) { %>
+            <form action="<%= page %>/<%= job.id %>/publish" method="post" data-portal-post="">
+              <%- include('admin/token') %>
+              <button class="action blue btn" type="submit">Add to collage</button>
+            </form>
+          <% } else if (!admin) { %>
+            <button class="action blue btn" type="button" data-use-studio-photo="<%= resultUrl %>">Use for profile photo</button>
+          <% } %>
+        <% } %>
+        <% if (job.status !== 'processing' && !job.hero_photo_id) { %>
+          <form action="<%= page %>/<%= job.id %>/discard" method="post" <%= admin ? "data-portal-post" : "data-studio-discard" %>>
+            <%- include('admin/token') %>
+            <button class="action outline btn" type="submit">Discard</button>
+          </form>
+        <% } %>
+      </li>
+    <% } %>
+  </ul>
+</div>

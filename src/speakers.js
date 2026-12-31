@@ -13,6 +13,7 @@ const { resources } = require('./conference-settings')
 const { speakerRole, speakerRoles } = require('./speaker-roster')
 const { speakerNav, letter, frameworks, outline, tips } = require('./speaker-copy')
 const { dailyPage } = require('./daily-routes')
+const { photoStudioRoutes } = require('./photo-studio')
 
 const upload = multer({ limits: { fileSize: maxSize, files: 1, fields: 10, fieldSize: 8000, parts: 12 } }).single('photo')
 const formatDate = new Intl.DateTimeFormat('en-GB', {
@@ -63,6 +64,12 @@ function speakerRoutes(app, pool, settings) {
     res.sendStatus(403)
   })
 
+  app.use('/speaker/profile/photo-studio', async (req, res, next) => {
+    if (!await roster(pool, res.locals.user.email)) return res.sendStatus(403)
+    next()
+  })
+  const speakerStudio = photoStudioRoutes(app, pool, settings, 'speaker')
+
   app.get('/speaker/photo/:variant', async (req, res) => {
     if (!['original','badge'].includes(req.params.variant)) return res.sendStatus(404)
     const owner = await roster(pool, res.locals.user.email)
@@ -86,14 +93,16 @@ function speakerRoutes(app, pool, settings) {
       if (!owner) throw new EditError('Ask the committee to link your speaker profile.', 409)
       const previous = await currentProfile(pool, owner.id)
       checkRevision(req.body, previous)
+      if (req.body.crop_x === undefined && previous?.crop_x != null) values.cropX = Number(previous.crop_x)
+      if (req.body.crop_y === undefined && previous?.crop_y != null) values.cropY = Number(previous.crop_y)
       const { originalKey, photoKey } = await newPhoto(settings, previous, req.file, values, created)
       await transaction(pool, async db => {
         const locked = await roster(db, res.locals.user.email, true)
         if (locked?.id !== owner.id) throw new EditError('Your speaker assignment changed. Reload the page.', 409)
         checkRevision(req.body, await currentProfile(db, owner.id))
-        await db.execute(`INSERT INTO speaker_revisions (speaker_id,author_id,display_name,speaker_role,bio,original_key,photo_key,tone,zoom)
-          VALUES (?,?,?,?,?,?,?,?,?)`, [owner.id, res.locals.user.id, values.name, values.role, values.bio,
-          originalKey || null, photoKey || null, values.tone, values.zoom])
+        await db.execute(`INSERT INTO speaker_revisions (speaker_id,author_id,display_name,speaker_role,bio,original_key,photo_key,tone,zoom,crop_x,crop_y)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?)`, [owner.id, res.locals.user.id, values.name, values.role, values.bio,
+          originalKey || null, photoKey || null, values.tone, values.zoom, values.cropX, values.cropY])
         await audit(db, res.locals.user.id, 'speaker.profile.saved')
         committing = true
       })
@@ -206,7 +215,8 @@ function speakerRoutes(app, pool, settings) {
       const entry = await fs.stat(path.join(guideDir,pdf.file)).catch(() => null)
       return entry?.isFile() ? pdf : null
     }))).filter(Boolean) : []
-    res.render('participant', { ...work, certificate, page, name, firstName: name.split(' ')[0], initials: initials(name), profileRole, speakerRoles,
+    const studio = page === 'profile' && speaker ? await speakerStudio(user.id) : null
+    res.render('participant', { ...work, certificate, page, name, firstName: name.split(' ')[0], initials: initials(name), profileRole, speakerRoles, studio,
       photo, q: typeof req.query.q === 'string' ? req.query.q.slice(0,120) : '', chair: settings.chair, video, talk, rows, tabs, languages,
       checks, ...daily, statusLabel, when, news, unread: news.filter(n => !n.read_at).length, letter: letter(req.query.lang === 'id'), profileReview,
       indonesian: req.query.lang === 'id', library: page==='resources' ? await resources(pool) : [], frameworks, outline, tips,

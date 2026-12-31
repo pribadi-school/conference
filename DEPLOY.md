@@ -67,6 +67,9 @@ cd /home/ACCOUNT/conference-app && /home/ACCOUNT/nodevenv/conference-app/VERSION
 
 ## Committee operations
 
+- **Landing Page Photos → Open Photo Studio** generates conference portraits after an administrator uploads a source photo and selects a theme. Set the optional `OPENAI_API_KEY` in the server environment to enable edits. Generated portraits stay in that administrator’s studio until they choose **Add to collage**. The staging photo is cleared when the job finishes.
+- Schedule `scripts/process-photo-studio.js` with the activated Node environment every minute if Photo Studio is enabled, so queued jobs can continue after a Passenger restart. The dashboard also starts work when jobs are submitted or viewed. Back up the database to retain studio drafts and published portraits.
+
 - Google sign-in and the personal PIN are required for the committee dashboard, exports and code display. Reviewers can see private revisions and photos. A publication copies the exact approved version to the public programme. Later drafts remain private.
 - Use the programme builder to reorder the playlist and edit roster assignments. Working titles stay in the committee and speaker workflow until a session revision is published.
 - Set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD` and `MAIL_FROM` before checking **Also send by email**. Portal announcements appear immediately. With SMTP configured, run `npm run send:announcements` from the activated app environment under cPanel Cron every five minutes, or invoke its CLI with the known absolute Node path. The worker processes up to 10 messages per run, requires encrypted SMTP and retries failed sends. Verify delivery with a test account before mailing the conference roster.

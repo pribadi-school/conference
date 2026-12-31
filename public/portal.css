@@ -224,7 +224,15 @@ input::placeholder,textarea::placeholder{color:#8A9AB8}
 .photo-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
 .photo-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #D5DEEC; background: #FFFFFF; color: #0A1F4A; font-weight: 700; font-size: 14px; cursor: pointer }
 .photo-input { position: absolute; width: 1px; height: 1px; opacity: 0 }
-.photo-preview { width: 44px; height: 44px; border-radius: 12px; object-fit: cover }
+[data-crop-frame].is-positionable { touch-action:none;cursor:grab;user-select:none }
+[data-crop-frame][data-dragging] { cursor:grabbing }
+[data-crop-frame]:focus-visible { outline:2px solid #0563ae;outline-offset:2px }
+.share-photo-editor:not([hidden]) { display:flex;flex-wrap:wrap;align-items:center;gap:14px;width:100% }
+.share-photo-frame { width:min(168px,100%);overflow:hidden;border-radius:8px;flex:none }
+.photo-preview { display:block;width:100%;height:auto;aspect-ratio:1 }
+.share-photo-controls { display:grid;gap:8px;justify-items:start;flex:1 1 160px }
+.share-photo-controls p { margin:0 }
+.share-photo-controls label,.share-photo-controls input { width:100% }
 .generate { align-self: flex-start; min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #0563AE; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer }
 .caption { resize: none; line-height: 1.6 }
 .card-actions { display: flex; flex-wrap: wrap; gap: 10px }

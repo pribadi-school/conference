@@ -33,6 +33,10 @@
 .profile-grid { display:grid;grid-template-columns:minmax(255px,1fr) minmax(0,1.85fr);gap:18px }
 .badge-editor { justify-items:stretch }
 .badge-editor .photo-btn { justify-self:center }
+.badge-editor [data-crop-frame]:focus-visible { outline:2px solid #9fd0ff;outline-offset:-4px }
+.badge-editor [data-crop-preview]:not([hidden]) { display:block;width:100%;height:auto;aspect-ratio:1 }
+#photo-studio { margin-top:24px;scroll-margin-top:18px }
+#speaker-studio-title { margin-bottom:12px }
 .editor-controls,.field-actions { display:flex;align-items:center;flex-wrap:wrap;gap:8px }
 .action { display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid #d5deec;border-radius:12px;background:white;color:#0563ae;font-weight:700;font-size:14px;box-sizing:border-box }
 .action.blue,.action.navy,.action.red-action { border-color:transparent;color:white }

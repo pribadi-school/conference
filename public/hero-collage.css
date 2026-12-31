@@ -1,6 +1,9 @@
 .hero.pdsc-collage-hero {
   position: relative;
   isolation: isolate;
+  gap: clamp(16px, 2vh, 24px);
+  padding-top: clamp(100px, 15vh, 140px);
+  padding-bottom: 60px;
 }
 .pdsc-collage-hero > :not(.pdsc-hero-collage):not(.pdsc-collage-control) {
   position: relative;
@@ -15,7 +18,7 @@
   position: absolute;
   inset: 100px calc(50% - 50vw) 16px;
   display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
   gap: var(--tile-gap);
   overflow: hidden;
   pointer-events: none;
@@ -28,25 +31,33 @@
   background: linear-gradient(90deg, transparent calc(50% - 720px), #08152fb8 calc(50% - 540px), #08152f9c calc(50% - 120px), #08152f55 calc(50% + 100px), transparent calc(50% + 370px));
 }
 .pdsc-collage-row {
+  --column-width: 20cqw;
+  container-type: inline-size;
   overflow: hidden;
 }
+.pdsc-collage-row[data-columns="1"] { --column-width: 100cqw }
+.pdsc-collage-row[data-columns="2"] { --column-width: 50cqw }
+.pdsc-collage-row[data-columns="3"] { --column-width: calc(100cqw / 3) }
+.pdsc-collage-row[data-columns="4"] { --column-width: 25cqw }
 .pdsc-collage-track {
   display: flex;
   width: max-content;
   height: 100%;
-  animation: pdsc-collage-scroll 34s linear infinite;
+  animation: pdsc-collage-scroll var(--collage-duration, 34s) linear infinite;
 }
+.pdsc-collage-row[data-columns="1"] .pdsc-collage-track { animation: none }
 .pdsc-collage-row:nth-child(2) .pdsc-collage-track {
   animation-direction: reverse;
 }
 .pdsc-collage-strip {
-  display: flex;
   flex: none;
+  display: flex;
+  min-width: 0;
 }
 .pdsc-collage-tile {
-  flex: none;
   box-sizing: border-box;
-  width: calc(100vw / 5 - var(--tile-gap));
+  flex: 0 0 auto;
+  width: calc(var(--column-width) - var(--tile-gap));
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   align-items: end;
@@ -87,6 +98,7 @@
   accent-color: #80baff;
 }
 .pdsc-collage-hero:has(.pdsc-collage-control input:checked) .pdsc-collage-track,
+.pdsc-collage-hero[data-collage-offscreen] .pdsc-collage-track,
 .landing.intro .pdsc-collage-track {
   animation-play-state: paused;
 }

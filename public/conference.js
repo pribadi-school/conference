@@ -14,6 +14,16 @@ function notify(message) {
 }
 
 function homepageMotion() {
+  const collage = one('.pdsc-collage-hero')
+  if (collage) {
+    for (const track of all('[data-hero-photo-count]')) {
+      track.style.setProperty('--collage-duration', Math.max(5, Number(track.dataset.heroPhotoCount)) * 6.8 + 's')
+    }
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(([entry]) => collage.toggleAttribute('data-collage-offscreen', !entry.isIntersecting))
+        .observe(collage)
+    }
+  }
   if (reduced.matches) return
   if (window.IntersectionObserver) {
     const observer = new IntersectionObserver(entries=>{
@@ -295,7 +305,3 @@ function initConferencePage() {
 navigation()
 if (!one('[data-portal-root]')) initConferencePage()
 if (landing) homepageMotion()
-// Same speed however many portraits a row holds: about 7 seconds per tile.
-document.querySelectorAll('.pdsc-collage-track').forEach(track => {
-  track.style.animationDuration = track.firstElementChild.children.length * 6.8 + 's'
-})
