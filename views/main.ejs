@@ -8,8 +8,10 @@
   <title>Pribadi Depok School Conference 2027</title>
   <link rel="stylesheet" href="<%= asset('shared.css') %>">
   <link rel="stylesheet" href="<%= asset('main.css') %>">
+  <link rel="stylesheet" href="<%= asset('hero-collage.css') %>">
   <link rel="stylesheet" href="<%= asset('page-transition.css') %>">
   <script defer src="<%= asset('conference.js') %>"></script>
+  <script defer src="<%= asset('tilt.js') %>"></script>
 </head>
 <body>
 
@@ -60,7 +62,8 @@
 <main class="landing-content">
 <% if (flags.banner) { %><p class="committee-banner"><%= flags.banner %></p><% } %>
 <!-- HERO -->
-<section id="top" class="hero snap">
+<section id="top" class="hero snap pdsc-collage-hero">
+  <%- include('hero-collage') %>
   <p class="hero-kicker in">
     <span class="hero-rule"></span>Sekolah Pribadi Depok presents
   </p>
@@ -153,7 +156,7 @@
         <h2 class="programme-title">40 sessions. Pick the ones you want.</h2>
         <p class="programme-note">Each session runs 25 minutes, followed by a 5-minute break. <%= hasTitles ? "" : "Session titles will be announced soon." %></p>
       </div>
-      <div class="plan-summary">
+      <div class="plan-summary tilt" data-tilt="4">
         <span class="plan-label">Your plan</span>
         <span class="plan-count"><span data-plan-count><%= planCount %></span> <span class="plan-total">/ 20 for certificate</span></span>
         <span class="plan-note" aria-live="polite"><%= planNote %></span>
@@ -220,13 +223,13 @@
       </div></li>
     <% } %>
   </ol>
-  <div class="certificate rv">
+  <div class="certificate-wrap rv"><div class="certificate tilt" data-tilt="2">
     <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#9FD0FF" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="9" r="6"></circle><path d="M9 14.5L7.5 22l4.5-2.5 4.5 2.5L15 14.5"></path><path d="M9.5 9l1.8 1.8L14.8 7.3"></path></svg>
     <div class="certificate-copy">
       <strong class="certificate-title">Conference certificate</strong>
       <span class="certificate-note">Attend at least 5 sessions each day — that day's keynote included — for 20 sessions across the four days. Your certificate of participation then appears in your dashboard, ready to download.</span>
     </div>
-  </div>
+  </div></div>
 </section>
 
 <!-- FAQ -->

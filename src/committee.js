@@ -6,7 +6,9 @@ const { lockRoster, addRosterSpeaker } = require('./speaker-roster')
 const { EditError } = require('./speaker-content')
 const { saveQuestion } = require('./daily')
 const { dailyPage, dailySubmit } = require('./daily-routes')
-const { photoRoot,keyPattern } = require('./speaker-photos')
+const { photoRoot,keyPattern,maxSize } = require('./speaker-photos')
+const multer = require('multer')
+const hero = require('./hero-photos')
 const { submissions, reviewPage, changeReview } = require('./committee-review')
 const { conferenceSettings, saveSettings, resources } = require('./conference-settings')
 const { participants, participantCsv, overview, statuses } = require('./committee-report')
@@ -16,6 +18,7 @@ const { text, integer, localInput, youtubeId, programmeEdit, moveSession, produc
 const navItems = [
   ['home','Dashboard','M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z'],
   ['daily','Daily Challenge','M3 5h18v16H3zM3 10h18M8 3v4m8-4v4m-7 9 2 2 4-4'],
+  ['hero','Hero Photos','M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9h.01'],
   ['submissions','Submissions','M6 3h9l4 4v14H6zM9 11h7m-7 4h7'],
   ['video','Rehearsal And Video','M3 6h14v12H3zm14 4 4-2v8l-4-2'],
   ['programme','Programme','M3 5h18v16H3zM3 10h18M8 3v4m8-4v4'],
@@ -58,6 +61,26 @@ function committeeRoutes(app,pool,settings) {
   const pageUrl = (page,req) => '/admin/'+page+'?day='+Math.max(1,Math.min(4,Number(req.body.day)||1))+'&saved=1'
   const editSettings = (action,page,callback) => write(action,()=>'/admin/'+page+'?saved=1',
     (db,req)=>saveSettings(db,callback(req.body)))
+
+  const heroUpload = multer({ limits: { fileSize: maxSize, files: 20, fields: 2, parts: 22 } }).array('photos')
+  app.post('/admin/hero', (req,res,next) => heroUpload(req,res,async error => {
+    if (error) return res.status(422).json({ message: 'Choose up to 20 photos, 5 MB each.' })
+    try {
+      await hero.add(settings, (req.files || []).map(file => file.buffer))
+      await audit(pool, res.locals.user.id, 'committee.hero.add')
+      res.json({ url: '/admin/hero?saved=1' })
+    } catch (failure) {
+      if (failure instanceof EditError) return res.status(failure.status).json({ message: failure.message })
+      next(failure)
+    }
+  }))
+  app.post('/admin/hero/remove', async (req,res,next) => {
+    try {
+      await hero.remove(settings, String(req.body.id || ''))
+      await audit(pool, res.locals.user.id, 'committee.hero.remove')
+      res.redirect(303, '/admin/hero?saved=1')
+    } catch (failure) { if (failure instanceof EditError) return error(res,failure,'/admin/hero'); next(failure) }
+  })
 
   app.get('/admin/daily', async (req,res) => {
     screen(res,'daily',await dailyPage(pool, settings, res.locals.user.id, req, 'admin'))
@@ -203,6 +226,12 @@ function committeeRoutes(app,pool,settings) {
     if (!navItems.some(([key])=>key===page)) return res.sendStatus(404)
     const saved=req.query.saved==='1'
     const q=typeof req.query.q==='string'?req.query.q.trim().slice(0,120):''
+    if (page==='hero') {
+      const photos=await hero.list(settings)
+      return screen(res,page,{saved,q,photos,max:hero.limit,canUpload:Boolean(settings.uploadDir),
+        perRow:hero.rows(photos).map(row=>row.length),
+        source:photo=>photo.bundled?app.locals.asset('hero-collage/'+photo.id+'.webp'):'/hero-photos/'+photo.id})
+    }
     if (page==='quiz') {
       const [questions]=await pool.query('SELECT * FROM quiz_questions ORDER BY id')
       return screen(res,page,{saved,q,questions:questions.filter(item=>item.prompt.toLowerCase().includes(q.toLowerCase()))})

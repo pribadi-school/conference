@@ -55,7 +55,16 @@ async function programme(pool, userId, picks = []) {
   return rows
 }
 
-function summary(rows) {
+function planNote(tabs, keynotesShown = true) {
+  const short = tabs.filter(t => t.picked < 5)
+  if (!short.length) return 'Every day has 5+ planned sessions.'
+  const missing = short.map(t => 5 - t.picked)
+  const lead = keynotesShown && short.every(t => t.keynote) ? 'Keynotes added. ' : ''
+  if (short.length === tabs.length && missing.every(n => n === missing[0])) return lead + 'Pick ' + missing[0] + ' more on each day.'
+  return lead + 'Still to pick: ' + short.map((t, i) => t.label + ' (' + missing[i] + ')').join(', ') + '.'
+}
+
+function summary(rows, keynotesShown) {
   const tabs = days.map((weekday, i) => {
     const day = i + 1
     const sessions = rows.filter(r => r.day === day)
@@ -65,9 +74,8 @@ function summary(rows) {
     return { day, weekday, label: 'Day ' + day, date: weekday.slice(0, 3) + ', ' + day + ' Feb',
       sessions, picked, attended, keynote, complete: attended >= 5 && keynote?.attended }
   })
-  const short = tabs.filter(t => t.picked < 5).map(t => t.label)
   return { tabs, planCount: rows.filter(r => r.picked).length,
-    planNote: short.length ? 'Need 4+ sessions on ' + short.join(', ') : 'Every day has 5+ planned sessions',
+    planNote: planNote(tabs, keynotesShown),
     totalAtt: rows.filter(r => r.attended).length,
     dayRings: tabs.map(t => ({
       label: t.label, v: Math.min(t.attended, 5) + '/5', off: 163.4 * (1 - Math.min(t.attended, 5) / 5),

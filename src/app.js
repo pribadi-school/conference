@@ -31,6 +31,9 @@ function limit(max) {
   })
 }
 
+// The <style> that public/piko/piko.js adds to the dashboards (checked by test/piko.test.js).
+const pikoStyleHash = "'sha256-3VBj3ZrP7lNvozqEd7FrGdO8pOYy+HnrTqH5g18QZWs='"
+
 function createApp(settings, pool, google = googleProvider(settings)) {
   const app = express()
   const assetDir = path.join(__dirname, '../public')
@@ -49,7 +52,7 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   app.disable('x-powered-by')
   app.use(helmet({
     contentSecurityPolicy: { directives: {
-      'default-src': ["'self'"], 'style-src': ["'self'"], 'form-action': ["'self'"],
+      'default-src': ["'self'"], 'style-src': ["'self'", pikoStyleHash], 'form-action': ["'self'"],
       'frame-src': ["'self'", "https://www.youtube-nocookie.com"],
       'img-src': ["'self'", 'data:', 'blob:'],
       'frame-ancestors': ["'none'"], 'upgrade-insecure-requests': settings.secure ? [] : null
@@ -196,4 +199,4 @@ function createApp(settings, pool, google = googleProvider(settings)) {
   })
   return app
 }
-module.exports = { createApp }
+module.exports = { pikoStyleHash, createApp }

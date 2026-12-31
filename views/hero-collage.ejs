@@ -1,0 +1,21 @@
+<div class="pdsc-hero-collage" aria-hidden="true">
+  <% for (const portraits of heroRows) { %>
+    <div class="pdsc-collage-row">
+      <div class="pdsc-collage-track">
+        <% for (let copy = 0; copy < 2; copy++) { %>
+          <div class="pdsc-collage-strip">
+            <% for (const portrait of portraits) { %>
+              <div class="pdsc-collage-tile">
+                <img src="<%= portrait %>" alt="" decoding="async">
+              </div>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  <% } %>
+</div>
+<label class="pdsc-collage-control">
+  <input type="checkbox">
+  Pause portrait animation
+</label>

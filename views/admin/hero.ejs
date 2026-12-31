@@ -1,0 +1,28 @@
+<div class="letter-heading"><span class="cap letter-label">Shown on the landing page</span><h1 class="h1">Hero photos</h1></div>
+<% if (saved) { %><p class="save-note" role="status">Collage updated.</p><% } %>
+<section class="editor card">
+  <p><strong><%= photos.length %> of <%= max %> photos</strong>, shown as two moving rows (<%= perRow[0] %> and <%= perRow[1] %>).</p>
+  <% if (canUpload) { %>
+    <form class="field-actions" data-hero-upload>
+      <label class="lbl grow">Add photos (up to 20 at once, 5 MB each)<input type="file" name="photos" class="fld" accept="image/jpeg,image/png,image/webp" multiple required></label>
+      <button class="action blue btn">Upload</button>
+    </form>
+    <p>Use half-body portraits with a clean or transparent background. Backgrounds are not removed automatically. Only upload photos of people who agreed to appear on the public website.</p>
+    <p class="save-note" role="alert" data-hero-error hidden></p>
+  <% } else { %>
+    <p>Photo uploads are not configured on this host. Set UPLOAD_DIR to enable them.</p>
+  <% } %>
+  <ul class="hero-photo-grid">
+    <% for (const [i,photo] of photos.entries()) { %>
+      <li>
+        <img src="<%= source(photo) %>" alt="Collage photo <%= i + 1 %>" loading="lazy">
+        <% if (canUpload) { %>
+          <form method="post" action="/admin/hero/remove"><%- include('token') %>
+            <input type="hidden" name="id" value="<%= photo.id %>">
+            <button class="action btn" aria-label="Remove photo <%= i + 1 %>">Remove</button>
+          </form>
+        <% } %>
+      </li>
+    <% } %>
+  </ul>
+</section>
