@@ -1,0 +1,37 @@
+<div class="dashboard-head">
+  <h1 class="h1">Landing page photos</h1>
+  <div class="studio-actions">
+    <a class="edit-plan btn" href="/admin/photo-studio">Open Photo Studio</a>
+    <a class="edit-plan btn" href="/#top">View landing page</a>
+  </div>
+</div>
+<% if (saved) { %><p class="save-note" role="status">Landing page photos updated.</p><% } %>
+<form class="editor card rv hero-photo-upload" method="post" action="/admin/hero-photos" enctype="multipart/form-data" data-hero-photo-upload>
+  <h2>Add portraits</h2>
+  <p id="hero-photo-help">Choose up to 10 JPEG, PNG or WebP images at a time, up to 5 MB each. Waist-up portraits with a transparent background work best.</p>
+  <label class="lbl">Photos
+    <input class="fld" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required aria-describedby="hero-photo-help">
+  </label>
+  <p>Photos go live on upload and are distributed automatically between the two rows.</p>
+  <div><button class="action blue btn" type="submit">Upload photos</button></div>
+  <p data-hero-upload-status role="status" hidden></p>
+</form>
+<section class="editor card rv">
+  <div class="plan-head">
+    <h2>Portrait collection</h2>
+    <span class="progress-note"><%= Math.ceil(total / 2) %> upper row · <%= Math.floor(total / 2) %> lower row</span>
+  </div>
+  <ul class="hero-photo-library">
+    <% for (const photo of photos) { %>
+      <li>
+        <img src="<%= photo.starter_asset ? asset('hero-collage/' + photo.starter_asset) : '/admin/hero-photos/' + photo.id + '/image' %>" alt="" loading="lazy">
+        <span class="hero-photo-label"><%= photo.label %></span>
+        <span class="progress-note"><%= photo.visible ? 'On landing page' : 'Hidden from hero' %></span>
+        <form action="/admin/hero-photos/<%= photo.id %>/visibility" method="post" data-portal-post="">
+          <%- include('token') %>
+          <button type="submit" class="action outline btn" name="visible" value="<%= photo.visible ? '0' : '1' %>" aria-label="<%= (photo.visible ? 'Hide ' : 'Show ') + photo.label %>"><%= photo.visible ? 'Hide' : 'Show' %></button>
+        </form>
+      </li>
+    <% } %>
+  </ul>
+</section>

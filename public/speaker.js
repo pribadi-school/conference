@@ -13,6 +13,7 @@ function initSpeakerPage() {
     const inputs = speakerForm.elements
     const isProfile = speakerForm.hasAttribute('data-profile')
     const csrf = one('meta[name=csrf-token]').content
+    const portraitEditor = isProfile ? initPortraitEditor(speakerForm) : null
 
     for (const field of all('[data-count]')) {
       const type = field.dataset.count
@@ -30,7 +31,10 @@ function initSpeakerPage() {
     speakerForm.addEventListener('submit', async event => {
       event.preventDefault()
       if (speakerForm.dataset.saving) return
+      if (portraitEditor?.loading()) return
       const data = new FormData(speakerForm, event.submitter)
+      const studioPhoto = portraitEditor?.studioPhoto()
+      if (studioPhoto) data.set('photo', studioPhoto)
       const body = isProfile ? data : new URLSearchParams(data)
       speakerForm.dataset.saving = 'true'
       const target = speakerForm.querySelector('[data-feedback]')
@@ -83,45 +87,12 @@ function initSpeakerPage() {
     }
 
     if (isProfile) {
-      const editor = one('.badge-editor')
-      const preview = one('[data-badge-photo]')
       const initials = one('[data-badge-initials]')
-      let original
-      let sourceId = 0
-      function drawPhoto() {
-        if (!original) return
-        preview.src = toneImage(original, Number(inputs.zoom.value), inputs.tone.value)
-        preview.hidden = false
-        initials.hidden = true
-      }
-      async function readPhoto(url, tag) {
-        const image = new Image()
-        image.src = url
-        await image.decode()
-        if (tag !== sourceId) return
-        original = image
-        drawPhoto()
-      }
-      inputs.photo.onchange = async () => {
-        const file = inputs.photo.files[0]
-        if (!file) return
-        if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5*1024*1024) {
-          inputs.photo.value = ''
-          feedback('Choose a JPEG, PNG or WebP photo up to 5 MB.')
-          return
-        }
-        const url = URL.createObjectURL(file)
-        try { await readPhoto(url, ++sourceId); feedback('') }
-        catch { inputs.photo.value = ''; feedback('This image could not be opened.') }
-        finally { URL.revokeObjectURL(url) }
-      }
-      for (const input of all('input[name=tone], input[name=zoom]')) input.addEventListener('input', drawPhoto)
       inputs.name.addEventListener('input', () => {
         one('[data-badge-name]').textContent = inputs.name.value
         initials.textContent = inputs.name.value.trim().split(/[\s,]+/).slice(0,2)
           .map(word => Array.from(word)[0]).join('').toUpperCase()
       })
-      if (editor.dataset.original) readPhoto(editor.dataset.original, sourceId).catch(() => {})
     } else {
       const titleOut = one('[data-titles-out]')
       const undo = one('[data-title-undo]')

@@ -11,19 +11,25 @@
   <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="<%= asset('shared.css') %>">
   <link rel="stylesheet" href="<%= asset('portal.css') %>">
-  <link rel="stylesheet" href="<%= asset('portal-pet.css') %>">
   <link rel="stylesheet" href="<%= asset('certificate.css') %>">
   <script defer src="<%= asset('conference.js') %>"></script>
+  <% if (adminPortal || speakerPortal) { %>
+    <link rel="stylesheet" href="<%= asset('photo-studio.css') %>">
+    <script defer src="<%= asset('photo-studio.js') %>"></script>
+  <% } %>
   <% if (adminPortal) { %><link rel="stylesheet" href="<%= asset('speaker.css') %>"><link rel="stylesheet" href="<%= asset('admin.css') %>"><script defer src="<%= asset('admin.js') %>"></script><% } %>
-  <% if (!adminPortal) { %><script defer src="<%= asset('share.js') %>"></script><% } %>
+  <% if (!adminPortal) { %>
+    <script defer src="<%= asset('portrait-position.js') %>"></script>
+    <script defer src="<%= asset('share.js') %>"></script>
+  <% } %>
   <% if (speakerPortal) { %>
     <link rel="stylesheet" href="<%= asset('speaker.css') %>">
     <script defer src="<%= asset('speaker-generators.js') %>"></script>
+    <script defer src="<%= asset('speaker-portrait.js') %>"></script>
     <script defer src="<%= asset('speaker.js') %>"></script>
   <% } %>
   <script src="<%= asset('portal-entry.js') %>"></script>
   <script defer src="<%= asset('portal-navigation.js') %>"></script>
-  <script defer src="<%= asset('portal-pet.js') %>"></script>
 </head>
 <body>
 
@@ -91,8 +97,8 @@
 </div>
 </div>
 <dialog aria-label="Speaker details"></dialog>
-<%- include('portal-pet') %>
 <p class="toast" role="status" hidden></p>
 
+<script defer src="<%= asset('piko/piko.js') %>" data-role="<%= adminPortal ? 'admin' : speakerPortal ? 'speaker' : 'participant' %>"></script>
 </body>
 </html>

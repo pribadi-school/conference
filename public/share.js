@@ -1,7 +1,12 @@
-function toneImage(img, zoom, filter) {
-    const S = 600, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d');
-    const side = Math.min(img.width, img.height) / (zoom || 1), sx = (img.width - side) / 2, sy = Math.max(0, (img.height - side) / 2.6);
+function toneImage(img, zoom, filter, x = 0.5, y = 0.3846154, preview) {
+    const c = preview || document.createElement('canvas');
+    if (!preview) c.width = c.height = 600;
+    const S = c.width, g = c.getContext('2d', { willReadFrequently: true });
+    const side = Math.max(1, Math.floor(Math.min(img.naturalWidth, img.naturalHeight) / zoom));
+    const sx = Math.floor((img.naturalWidth - side) * x), sy = Math.floor((img.naturalHeight - side) * y);
+    g.fillStyle = '#0a1f4a'; g.fillRect(0, 0, S, S);
     g.drawImage(img, sx, sy, side, side, 0, 0, S, S);
+    if (filter === 'none') return preview ? undefined : c.toDataURL('image/jpeg', 0.9);
     const d = g.getImageData(0, 0, S, S), p = d.data, A = [14, 42, 92], B = [74, 150, 232], C = [242, 248, 255], k = filter === 'duo' ? 0.5 : filter === 'none' ? 0 : 0.22;
     for (let i = 0; i < p.length; i += 4) {
       const t = (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255; let m;
@@ -9,7 +14,7 @@ function toneImage(img, zoom, filter) {
       else { const u = (t - 0.55) / 0.45; m = [B[0] + (C[0] - B[0]) * u, B[1] + (C[1] - B[1]) * u, B[2] + (C[2] - B[2]) * u]; }
       p[i] = p[i] * (1 - k) + m[0] * k; p[i + 1] = p[i + 1] * (1 - k) + m[1] * k; p[i + 2] = p[i + 2] * (1 - k) + m[2] * k;
     }
-    g.putImageData(d, 0, 0); return c.toDataURL('image/jpeg', 0.9);
+    g.putImageData(d, 0, 0); return preview ? undefined : c.toDataURL('image/jpeg', 0.9);
   }
 
 
@@ -97,18 +102,39 @@ function sharing() {
   const output = one('.card-output')
   const download = one('.download')
   const generate = one('.generate')
-  const preview = one('.photo-preview')
+  const editor = panel.querySelector('.share-photo-editor')
+  const frame = editor.querySelector('[data-crop-frame]')
+  const preview = frame.querySelector('.photo-preview')
+  const zoom = editor.querySelector('[data-share-zoom]')
   let fmt = 'story'
-  let photo = panel.dataset.photo || ''
+  let image, pending, previewFrame
+  let x = 0.5, y = 0.3846154
+  let uploadVersion = 0
   const speaker = panel.dataset.speaker === 'true'
   let revision = 0
   function reset() {
     revision++
     download.hidden = output.hidden = true
     placeholder.hidden = false
-    generate.disabled = false
+    generate.disabled = Boolean(pending)
     generate.textContent = 'Create my card'
   }
+  function drawPreview() {
+    reset()
+    if (previewFrame) return
+    previewFrame = requestAnimationFrame(() => {
+      previewFrame = 0
+      if (panel.isConnected && image) toneImage(image, Number(zoom.value), 'soft', x, y, preview)
+    })
+  }
+  function position(newX, newY) {
+    x = newX
+    y = newY
+    drawPreview()
+  }
+  bindPortraitPosition(frame, () => image && { image, zoom: Number(zoom.value), x, y }, position)
+  zoom.addEventListener('input', drawPreview)
+  editor.querySelector('[data-share-center]').addEventListener('click', () => position(0.5, 0.5))
   for (const format of all('[data-format]')) format.onclick = () => {
     fmt = format.dataset.format
     for (const button of all('[data-format]')) button.setAttribute('aria-pressed', String(button === format))
@@ -118,26 +144,45 @@ function sharing() {
   one('.photo-input').onchange = async event => {
     const file = event.target.files[0]
     if (!file) return
+    const version = ++uploadVersion
+    pending = false
     if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5*1024*1024) {
+      event.target.value = ''
+      generate.disabled = false
       return notify('Choose a JPEG, PNG or WebP photo up to 5 MB.')
     }
+    pending = true
+    reset()
     const url = URL.createObjectURL(file)
     try {
       const img = new Image()
       img.src = url
       await img.decode()
-      photo = toneImage(img, 1, 'soft')
-      preview.src = photo
-      preview.hidden = false
-      reset()
-    } catch { notify('This image could not be opened.') }
-    finally { URL.revokeObjectURL(url) }
+      if (version !== uploadVersion || !panel.isConnected) return
+      image = img
+      zoom.value = 1
+      editor.hidden = false
+      position(0.5, 0.3846154)
+    } catch {
+      if (version === uploadVersion && panel.isConnected) {
+        event.target.value = ''
+        notify('This image could not be opened.')
+      }
+    } finally {
+      URL.revokeObjectURL(url)
+      if (version === uploadVersion) {
+        pending = false
+        generate.disabled = false
+      }
+    }
   }
   generate.onclick = async () => {
     const current = revision
     generate.disabled = true
     generate.textContent = 'Creating…'
     await document.fonts.ready
+    if (!panel.isConnected || current !== revision) return
+    const photo = image ? toneImage(image, Number(zoom.value), 'soft', x, y) : panel.dataset.photo || ''
     drawShare({ fmt, photo, school:panel.querySelector('.brand-school').src, symbol:panel.querySelector('.brand-symbol').src,
       name: panel.dataset.name, initials: panel.dataset.initials,
       role: speaker ? 'PDSC 2027 · SPEAKER' : 'PDSC 2027 · PARTICIPANT',

@@ -1,0 +1,14 @@
+<div class="dashboard-head">
+  <h1 class="h1">Photo Studio</h1>
+  <a class="edit-plan btn" href="/admin/hero-photos">Landing page photos</a>
+</div>
+<%
+const messages = new Map([
+  ['queued', 'Photo received. You can leave this page and return when the result is ready.'],
+  ['published', 'Portrait added to the landing page collage.'],
+  ['discarded', 'Studio draft discarded.'],
+  ['unavailable', 'This draft is processing or has already been added to the collage.']
+])
+%>
+<% if (messages.has(notice)) { %><p class="save-note" role="status"><%= messages.get(notice) %></p><% } %>
+<%- include('../photo-studio', { studio }) %>

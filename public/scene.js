@@ -1,58 +1,83 @@
 'use strict'
 
-function createHero(T, scene) {
-  const group = new T.Group()
-  scene.add(group)
+// Landing page: the section where each shape of the particle field takes over.
+const SHAPES = [['#top', 'logo'], ['#about', 'pentagon'], ['#keynotes', 'wave'], ['#how', 'ring']]
 
-  const ringMaterial = new T.MeshPhysicalMaterial({
-    color: 0x2f7fe0, metalness: 0.35, roughness: 0.18, clearcoat: 1,
-    clearcoatRoughness: 0.1, emissive: 0x0a2a6a, emissiveIntensity: 0.6, transparent: true
-  })
-  const ring = new T.Mesh(new T.TorusGeometry(2.7, 0.34, 32, 5), ringMaterial)
-  ring.rotation.z = Math.PI / 2
-  group.add(ring)
+function createLandingField(T, scene, pixelRatio, logoUrl) {
+  const { createField, weightsAt, heroPlacement, nextCount, logoDots, gatherTarget } = window.PdscField
+  const total = 20000
+  let count = total
+  const field = createField(T, count, pixelRatio)
+  scene.add(field.points)
+  loadLogo()
+  let held = 0, drawn = 0
+  let anchors = []
+  let place = { wide: true, x: 3.3, y: 0, scale: 1 }
+  let pointer = null
+  let width = 0, height = 0
+  let last = 0, spent = 0, frames = 0, settled = false
 
-  const haloMaterial = new T.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.45 })
-  const halo = new T.Mesh(new T.TorusGeometry(3.7, 0.018, 8, 5), haloMaterial)
-  const outerHalo = new T.Mesh(halo.geometry, haloMaterial.clone())
-  halo.rotation.z = outerHalo.rotation.z = Math.PI / 2
-  outerHalo.scale.setScalar(1.32)
-  group.add(halo, outerHalo)
+  window.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || !height) return
+    const perPixel = 22 * Math.tan(19 * Math.PI / 180) / height
+    pointer = { x: (event.clientX - width / 2) * perPixel, y: (height / 2 - event.clientY) * perPixel }
+  }, { passive: true })
+  document.documentElement.addEventListener('pointerleave', () => { pointer = null })
 
-  const ballMaterial = new T.MeshPhysicalMaterial({
-    color: 0xc8102e, roughness: 0.2, clearcoat: 1, emissive: 0x3a0008,
-    emissiveIntensity: 0.5, transparent: true
-  })
-  const ball = new T.Mesh(new T.SphereGeometry(0.62, 64, 64), ballMaterial)
-  group.add(ball)
-
-  scene.add(new T.AmbientLight(0x6688cc, 0.7))
-  const key = new T.DirectionalLight(0xffffff, 1.6)
-  const rim = new T.PointLight(0x5bb4ff, 60, 30)
-  const warm = new T.PointLight(0xff5a6e, 12, 12)
-  key.position.set(5, 6, 8)
-  rim.position.set(-5, -3, 4)
-  warm.position.set(2, 3, 3)
-  scene.add(key, rim, warm)
-
-  return (seconds, scroll, wide) => {
-    const opacity = 1 - scroll
-    group.visible = opacity > 0.01
-    if (!group.visible) return
-
-    group.position.set(wide ? 3.3 : 1.6, (wide ? 0 : 1.4) + scroll * 2.5, 0)
-    group.scale.setScalar((wide ? 1 : 0.7) * (1 - scroll * 0.25))
-    ringMaterial.opacity = ballMaterial.opacity = opacity
-    haloMaterial.opacity = opacity * 0.45
-    outerHalo.material.opacity = opacity * 0.18
-    group.rotation.y = Math.sin(seconds * 0.25) * 0.5
-    group.rotation.x = -0.08 + Math.sin(seconds * 0.18) * 0.12
-    ring.rotation.x = Math.sin(seconds * 0.3) * 0.15
-    halo.rotation.y = seconds * 0.12
-    outerHalo.rotation.x = seconds * 0.08
-    ball.position.set(Math.sin(seconds * 0.5) * 0.25, 0.15 + Math.sin(seconds * 0.8) * 0.25,
-      Math.cos(seconds * 0.5) * 0.4)
+  // The dots copy the logo's shape and colours from the picture itself.
+  function loadLogo() {
+    const image = new Image()
+    image.onload = () => {
+      const picture = document.createElement('canvas')
+      picture.width = 261
+      picture.height = Math.round(261 * image.naturalHeight / image.naturalWidth)
+      const context = picture.getContext('2d', { willReadFrequently: true })
+      context.drawImage(image, 0, 0, picture.width, picture.height)
+      const { data } = context.getImageData(0, 0, picture.width, picture.height)
+      field.setLogo(logoDots(data, picture.width, picture.height, total))
+    }
+    image.src = logoUrl
   }
+
+  function measure(nextWidth, nextHeight) {
+    width = nextWidth
+    height = nextHeight
+    anchors = SHAPES.flatMap(([selector, name]) => {
+      const section = document.querySelector(selector)
+      return section ? [{ name, top: section.getBoundingClientRect().top + window.scrollY }] : []
+    })
+    let textRight = 0
+    for (const element of document.querySelectorAll('.hero-heading, .countdown-note')) {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      textRight = Math.max(textRight, range.getBoundingClientRect().right)
+    }
+    place = heroPlacement(width, height, textRight)
+    const halfHeight = 11 * Math.tan(19 * Math.PI / 180)
+    field.setView(halfHeight * width / height, halfHeight)
+  }
+
+  // A slow machine draws fewer dots. Long gaps are a hidden or paused tab, not slowness.
+  function pace(now) {
+    const delta = now - last
+    last = now
+    if (settled || delta <= 0 || delta > 500) return
+    spent += delta
+    if (++frames < 90) return
+    const next = nextCount(count, spent / frames)
+    settled = next === count
+    count = next
+    field.setCount(count)
+    spent = frames = 0
+  }
+
+  function update(seconds, scrollY) {
+    const target = gatherTarget(pointer, place, scrollY, height)
+    held += (target - held) * (1 - Math.exp(-Math.max(0, seconds - drawn) * 4))
+    drawn = seconds
+    field.update(seconds, weightsAt(scrollY, height, anchors), pointer, place, held)
+  }
+  return { measure, pace, update }
 }
 
 function createDust(T, count) {
@@ -75,7 +100,7 @@ function createDust(T, count) {
 function initScene(canvas, motion) {
   const T = window.THREE
   const hasHero = canvas.hasAttribute('data-hero')
-  const renderer = new T.WebGLRenderer({ canvas, antialias: hasHero, alpha: true })
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, hasHero ? 2 : 1.5))
 
   const scene = new T.Scene()
@@ -83,7 +108,7 @@ function initScene(canvas, motion) {
   camera.position.z = 11
   const dust = createDust(T, hasHero ? 2400 : 1600)
   scene.add(dust)
-  const updateHero = hasHero ? createHero(T, scene) : null
+  const field = hasHero && window.PdscField ? createLandingField(T, scene, renderer.getPixelRatio(), canvas.dataset.logo) : null
 
   const start = performance.now()
   let frame
@@ -95,11 +120,12 @@ function initScene(canvas, motion) {
     const scroll = Math.max(0, window.scrollY)
     dust.rotation.y = seconds * 0.02 + (hasHero ? scroll * 0.00015 : 0)
     dust.rotation.x = Math.sin(seconds * 0.05) * 0.1
-    updateHero?.(seconds, Math.min(1, scroll / Math.max(1, height * 0.85)), width > 900)
+    field?.update(seconds, scroll)
     renderer.render(scene, camera)
   }
 
   function animate(now) {
+    field?.pace(now)
     render(now)
     frame = requestAnimationFrame(animate)
   }
@@ -118,6 +144,7 @@ function initScene(canvas, motion) {
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    field?.measure(width, height)
     render(performance.now())
   }
 
@@ -133,6 +160,12 @@ function initScene(canvas, motion) {
   motion.addEventListener('change', updateMotion)
   document.addEventListener('visibilitychange', updateMotion)
   new ResizeObserver(resize).observe(canvas)
+  if (field) {
+    // Fonts and day switches move the sections without resizing the canvas.
+    const content = document.querySelector('.landing-content')
+    if (content) new ResizeObserver(() => { field.measure(width, height) }).observe(content)
+    document.fonts?.ready.then(resize)
+  }
   resize()
   updateMotion()
 }

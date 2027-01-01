@@ -7,6 +7,7 @@ const { conferenceSettings } = require('./conference-settings')
 const { programme, summary, schedule, savePick, initials, languages } = require('./programme')
 const { navItems, steps, stats, faqs } = require('./copy')
 const { dailyPage } = require('./daily-routes')
+const { heroPhotoRows, servePhoto } = require('./hero-photos')
 
 const fields = { certificate_name: 150, institution: 180, occupation: 100, city: 100 }
 const sections = ['Home', 'About', 'Keynotes', 'Programme', 'How to join', 'FAQ']
@@ -35,12 +36,14 @@ function participantRoutes(app, pool, settings, sessionOp) {
     csrf(req, res)
     const flags = await conferenceSettings(pool)
     const rows = await rowsFor(req, res)
-    const plan = summary(rows)
+    const plan = summary(rows, flags.programme_public === '1' && flags.show_keynotes === '1')
     const visible = new Map(applyVisibility(rows,flags).map(row=>[row.id,row]))
     const tabs = plan.tabs.map(tab=>({...tab,keynote:visible.get(tab.keynote?.id),sessions:tab.sessions.map(row=>visible.get(row.id)).filter(Boolean)}))
-    res.render('main', { ...plan, tabs, flags, schedule, sections, steps, stats, faqs, registered: !!account(res),
+    const heroRows = flags.show_keynotes === '1' ? await heroPhotoRows(pool) : []
+    res.render('main', { ...plan, tabs, flags, schedule, sections, steps, stats, faqs, heroRows, registered: !!account(res),
       hasTitles: rows.some(r => !r.title.endsWith('to be announced')) })
   })
+  app.get('/hero-photos/:id', servePhoto(pool, true))
   app.get('/programme/:id', async (req, res) => {
     if (!/^\d+$/.test(req.params.id)) return res.sendStatus(404)
     const sessions = await rowsFor(req, res)
@@ -85,7 +88,8 @@ function participantRoutes(app, pool, settings, sessionOp) {
       req.session.picks = [...selected]
       await sessionOp(req, 'save')
     }
-    const plan = summary(await rowsFor(req, res))
+    const flags = await conferenceSettings(pool)
+    const plan = summary(await rowsFor(req, res), flags.programme_public === '1' && flags.show_keynotes === '1')
     res.json({ count: plan.planCount, note: plan.planNote, days: plan.tabs.map(t => t.picked), added: add })
   })
 

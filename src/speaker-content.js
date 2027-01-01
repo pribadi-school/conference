@@ -2,6 +2,7 @@ const { transaction } = require('./db')
 const { audit } = require('./accounts')
 const { languages } = require('./programme')
 const { speakerRoles } = require('./speaker-roster')
+const defaultCrop = { x: 0.5, y: 0.3846154 }
 
 class EditError extends Error {
   constructor(message, status = 422) {
@@ -42,8 +43,13 @@ function profileInput(body) {
   const bio = field(body, 'bio', 4000)
   const tone = field(body, 'tone', 8) || 'none'
   const zoom = Number(body.zoom || 1)
+  const cropX = body.crop_x === undefined ? defaultCrop.x : Number(body.crop_x)
+  const cropY = body.crop_y === undefined ? defaultCrop.y : Number(body.crop_y)
   if (!['none', 'soft', 'duo'].includes(tone) || !Number.isFinite(zoom) || zoom < 1 || zoom > 2.2) {
     throw new EditError('Choose a valid photo filter and zoom.')
+  }
+  if ([cropX, cropY].some(value => !Number.isFinite(value) || value < 0 || value > 1)) {
+    throw new EditError('Choose a valid photo position.')
   }
   const count = words(bio)
   if (bio && (count < 80 || count > 150) && body.intent !== 'draft') {
@@ -52,7 +58,7 @@ function profileInput(body) {
   if (body.intent !== 'draft' && (!name || !role || count < 80)) {
     throw new EditError('Add your name, role and an 80–150-word bio to complete your profile.')
   }
-  return { name, role, bio, tone, zoom }
+  return { name, role, bio, tone, zoom, cropX, cropY }
 }
 
 function sessionInput(body, submitting, id) {
@@ -137,4 +143,4 @@ async function saveSession(pool, user, id, body) {
   })
 }
 
-module.exports = { EditError, words, webLink, profileInput, roster, currentProfile, checkRevision, saveSession }
+module.exports = { EditError, defaultCrop, words, webLink, profileInput, roster, currentProfile, checkRevision, saveSession }

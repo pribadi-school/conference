@@ -1,4 +1,7 @@
-<div class="letter-heading"><span class="cap letter-label">Shown on the website after committee publication</span><h1 class="h1">Profile and speaker badge</h1></div>
+<div class="dashboard-head">
+  <div class="letter-heading"><span class="cap letter-label">Shown on the website after committee publication</span><h1 class="h1">Profile and speaker badge</h1></div>
+  <% if (studio) { %><a class="edit-plan btn" href="#photo-studio">Photo Studio</a><% } %>
+</div>
 <% if (profileReview?.comment) { %><div class="editor card committee-note">
   <strong>Committee feedback · <%= profileReview.decision === 'approved' ? 'Approved' : 'Changes requested' %></strong>
   <p><%= profileReview.comment %></p>
@@ -9,9 +12,11 @@
 <% } else { %>
 <form data-edit data-profile action="/speaker/profile" method="post" enctype="multipart/form-data" class="profile-grid">
   <input type="hidden" name="revision" value="<%= profile?.id || 0 %>">
+  <input type="hidden" name="crop_x" value="<%= profile?.crop_x ?? 0.5 %>">
+  <input type="hidden" name="crop_y" value="<%= profile?.crop_y ?? 0.3846154 %>">
   <div class="profile-side">
     <section class="editor card rv badge-editor" data-original="<%= photo ? '/speaker/photo/original?v=' + profile.id : '' %>">
-      <%- include('badge') %>
+      <%- include('badge', { editable: true }) %>
       <label class="photo-btn btn">Upload photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" class="photo-input"></label>
       <div class="editor-controls" role="group" aria-label="Colour filter">
         <% for (const [key,label] of [['none','Original'],['soft','Soft blue'],['duo','Duotone']]) { %>
@@ -19,6 +24,9 @@
         <% } %>
       </div>
       <label class="lbl">Zoom <input name="zoom" type="range" min="1" max="2.2" step=".05" value="<%= profile?.zoom || 1 %>"></label>
+      <p class="progress-note" id="badge-crop-help">Drag to center your face. On a phone, slide two fingers together over the photo. You can also use the arrow keys.</p>
+      <div><button class="action btn" type="button" data-center-photo disabled>Center photo</button></div>
+      <p class="progress-note" data-crop-status role="status" hidden></p>
     </section>
     <aside class="editor card rv">
       <h2>How to write a bio that invites people in</h2>
@@ -62,4 +70,10 @@
     </section>
   </div>
 </form>
+<% if (studio) { %>
+  <section id="photo-studio" aria-labelledby="speaker-studio-title">
+    <h2 id="speaker-studio-title" class="h1">Photo Studio</h2>
+    <%- include('../photo-studio', { studio }) %>
+  </section>
+<% } %>
 <% } %>

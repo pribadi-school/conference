@@ -15,7 +15,8 @@
     "cleanup": "node scripts/cleanup.js",
     "seed:demo": "node scripts/demo.js",
     "send:announcements": "node scripts/send-announcements.js",
-    "send:certificates": "node scripts/send-certificates.js"
+    "send:certificates": "node scripts/send-certificates.js",
+    "photo-studio:work": "node scripts/process-photo-studio.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

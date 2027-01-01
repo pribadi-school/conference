@@ -6,7 +6,17 @@
       <div class="formats"><% for (const [fmt,label,note] of [['story','Story 9:16','IG Story · WA status'],['feed','Feed 4:5','Instagram post']]) { %><button class="btn" type="button" aria-pressed="<%= fmt === 'story' %>" data-format="<%= fmt %>"><strong class="format-title"><%= label %></strong><span class="format-note"><%= note %></span></button><% } %></div></div>
     <div class="photo-picker">
       <label class="photo-btn btn">Add your photo (optional)<input type="file" accept="image/jpeg,image/png,image/webp" class="photo-input"></label>
-      <img hidden alt="Your photo with the blue tone" class="photo-preview"></div>
+      <div class="share-photo-editor" hidden>
+        <div class="share-photo-frame is-positionable" data-crop-frame tabindex="0" role="group" aria-label="Position your share card photo" aria-describedby="share-crop-help">
+          <canvas width="320" height="320" class="photo-preview" aria-hidden="true"></canvas>
+        </div>
+        <div class="share-photo-controls">
+          <p class="progress-note" id="share-crop-help">Drag to center your face. On a phone, slide two fingers over the photo. You can also use the arrow keys.</p>
+          <label class="lbl">Photo zoom <input data-share-zoom type="range" min="1" max="2.2" step=".05" value="1"></label>
+          <button class="edit-plan btn" type="button" data-share-center>Center photo</button>
+        </div>
+      </div>
+    </div>
     <button class="generate btn" type="button">Create my card</button>
     <label class="lbl">Caption<textarea class="caption fld" rows="4" readonly><%= typeof photo === 'undefined' ? "I'm attending" : "I'm speaking at" %> the Pribadi Depok School Conference 2027! Four days of learning from inspiring educators, 1–4 February 2027, online. Join me — registration is free. #PDSC2027 @sekolahpribadi conference.pribadidepok.sch.id</textarea></label>
     <div class="card-actions">

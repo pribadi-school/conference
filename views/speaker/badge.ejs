@@ -1,7 +1,8 @@
-<div class="speaker-badge tilt">
-  <div class="badge-portrait">
+<div class="speaker-badge<%= typeof editable !== 'undefined' && editable ? '' : ' tilt' %>">
+  <div class="badge-portrait" <% if (typeof editable !== 'undefined' && editable) { %>data-crop-frame role="group" aria-label="Position your profile and badge photo" aria-describedby="badge-crop-help"<% } %>>
     <img data-badge-photo <% if (photo) { %>src="<%= photo %>"<% } else { %>hidden<% } %> alt="Your speaker photo">
     <span data-badge-initials <%= photo ? 'hidden' : '' %>><%= initials %></span>
+    <% if (typeof editable !== 'undefined' && editable) { %><canvas width="320" height="320" data-crop-preview hidden aria-hidden="true"></canvas><% } %>
   </div>
   <span class="badge-dot" aria-hidden="true"></span>
   <div class="badge-label"><span class="cap">PDSC 2027 · Speaker</span><strong data-badge-name><%= name %></strong></div>

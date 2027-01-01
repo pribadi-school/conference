@@ -1,0 +1,44 @@
+<% const { jobs, presets, enabled, page, admin } = studio %>
+<div class="studio-layout">
+  <form class="editor card rv" method="post" action="<%= page %>" enctype="multipart/form-data" data-photo-studio>
+    <h2>Create a portrait</h2>
+    <% if (!enabled) { %>
+      <p class="save-note" role="status"><%= admin ? "Connect an OpenAI API key on the server to enable photo editing." : "Photo editing is currently unavailable. You can still upload and position a photo above." %></p>
+    <% } %>
+    <fieldset class="studio-fields" <%= enabled ? '' : 'disabled' %>>
+      <label class="lbl">Source photo
+        <input class="fld" type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="studio-photo-help" required>
+      </label>
+      <p class="progress-note" id="studio-photo-help">Use one well-lit photo with a clearly visible face. JPEG, PNG or WebP, up to 5 MB.</p>
+      <label class="lbl">Portrait style
+        <select class="fld" name="preset">
+          <% for (const [key, style] of Object.entries(presets)) { %><option value="<%= key %>"><%= style.label %></option><% } %>
+        </select>
+      </label>
+      <ul class="studio-style-notes">
+        <% for (const style of Object.values(presets)) { %><li><strong><%= style.label %></strong> · <%= style.description %></li><% } %>
+      </ul>
+      <label class="studio-consent">
+        <input name="permission" type="checkbox" value="yes" required>
+        <span>I have permission to send this photo to OpenAI for editing.</span>
+      </label>
+      <div><button class="action blue btn" type="submit">Create portrait</button></div>
+      <p data-hero-upload-status role="status" hidden></p>
+    </fieldset>
+  </form>
+  <section class="editor card rv">
+    <h2>Examples from the PDSC collage</h2>
+    <div class="studio-examples">
+      <img src="<%= asset('hero-collage/collage-2.webp') %>" alt="Conference portrait with blue hijab, navy blazer and open-hand gesture">
+      <img src="<%= asset('hero-collage/collage-1.webp') %>" alt="Formal portrait in a navy suit with a relaxed folded-arm pose">
+    </div>
+  </section>
+</div>
+<section class="editor card rv">
+  <div class="plan-head">
+    <h2>Your portraits</h2>
+    <button class="edit-plan btn" type="button" data-studio-refresh>Refresh status</button>
+  </div>
+  <p class="progress-note" data-studio-action-status role="status" hidden></p>
+  <%- include('photo-studio-jobs', { studio }) %>
+</section>

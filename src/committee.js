@@ -9,6 +9,8 @@ const { dailyPage, dailySubmit } = require('./daily-routes')
 const { photoRoot,keyPattern } = require('./speaker-photos')
 const { submissions, reviewPage, changeReview } = require('./committee-review')
 const { conferenceSettings, saveSettings, resources } = require('./conference-settings')
+const { adminHeroPhotoRoutes } = require('./hero-photos')
+const { photoStudioRoutes } = require('./photo-studio')
 const { participants, participantCsv, overview, statuses } = require('./committee-report')
 const { text, integer, localInput, youtubeId, programmeEdit, moveSession, productionEdit, configureCode,
   decryptCode, rosterInvite, announcement, resourceEdit, resourceVersion } = require('./committee-operations')
@@ -21,6 +23,7 @@ const navItems = [
   ['programme','Programme','M3 5h18v16H3zM3 10h18M8 3v4m8-4v4'],
   ['streams','Stream And Codes','M2 6h20v12H2zm8 3 5 3-5 3z'],
   ['announcements','Announcements','M3 10h6l10-5v14l-10-5H3zm4 4 2 6'],
+  ['hero-photos','Landing Page Photos','M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15 8h.01'],
   ['participants','Participants','M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM5 21a7 7 0 0 1 14 0'],
   ['certificates','Certificates','M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-4 10-1 8 5-3 5 3-1-8'],
   ['resources','Resources','M4 4h7l1 2 1-2h7v15h-7l-1 2-1-2H4z'],
@@ -59,6 +62,11 @@ function committeeRoutes(app,pool,settings) {
   const editSettings = (action,page,callback) => write(action,()=>'/admin/'+page+'?saved=1',
     (db,req)=>saveSettings(db,callback(req.body)))
 
+  adminHeroPhotoRoutes(app,pool,screen)
+  const adminStudio = photoStudioRoutes(app, pool, settings, 'admin')
+  app.get('/admin/photo-studio', async (req, res) => {
+    screen(res, 'photo-studio', { studio: await adminStudio(res.locals.user.id), notice: req.query.notice })
+  })
   app.get('/admin/daily', async (req,res) => {
     screen(res,'daily',await dailyPage(pool, settings, res.locals.user.id, req, 'admin'))
   })

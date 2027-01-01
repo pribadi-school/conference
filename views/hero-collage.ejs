@@ -1,0 +1,23 @@
+<div class="pdsc-hero-collage" aria-hidden="true">
+  <% for (const portraits of heroRows) { %>
+    <div class="pdsc-collage-row" data-columns="<%= Math.min(portraits.length, 5) %>">
+      <div class="pdsc-collage-track" data-hero-photo-count="<%= portraits.length %>">
+        <% for (let copy = 0; copy < (portraits.length > 1 ? 2 : 1); copy++) { %>
+          <div class="pdsc-collage-strip">
+            <% for (const [index, photo] of portraits.entries()) { %>
+              <div class="pdsc-collage-tile">
+                <img src="<%= photo.starter_asset ? asset('hero-collage/' + photo.starter_asset) : '/hero-photos/' + photo.id %>" alt="" decoding="async" <%= index >= 5 ? 'loading=lazy' : '' %>>
+              </div>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  <% } %>
+</div>
+<% if (heroRows.some(row => row.length > 1)) { %>
+  <label class="pdsc-collage-control">
+    <input type="checkbox">
+    Pause portrait animation
+  </label>
+<% } %>

@@ -14,6 +14,16 @@ function notify(message) {
 }
 
 function homepageMotion() {
+  const collage = one('.pdsc-collage-hero')
+  if (collage) {
+    for (const track of all('[data-hero-photo-count]')) {
+      track.style.setProperty('--collage-duration', Math.max(5, Number(track.dataset.heroPhotoCount)) * 6.8 + 's')
+    }
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(([entry]) => collage.toggleAttribute('data-collage-offscreen', !entry.isIntersecting))
+        .observe(collage)
+    }
+  }
   if (reduced.matches) return
   if (window.IntersectionObserver) {
     const observer = new IntersectionObserver(entries=>{
@@ -120,6 +130,16 @@ function programme() {
   const panels = all('[data-panel]')
   let language = 'All'
   let day = '1'
+  // Landing page only: the day buttons stick under the fixed header.
+  const header = one('.landing header')
+  const dayTabs = one('.landing .day-tabs')
+  if (header && dayTabs) {
+    const measure = () => {
+      if (!header.querySelector('[aria-expanded=true]')) landing.style.setProperty('--header-h', header.offsetHeight + 'px')
+    }
+    measure()
+    window.addEventListener('resize', measure)
+  }
   function update(searchAll = false) {
     const q = query?.value.trim().toLowerCase() || ''
     const matches = new Set()
@@ -139,7 +159,14 @@ function programme() {
     if (query) one('.empty').hidden = matches.has(day)
   }
   for (const [index, tab] of tabs.entries()) {
-    tab.onclick = () => { day = tab.dataset.tab; update() }
+    tab.onclick = () => {
+      const stuck = header && dayTabs && dayTabs.getBoundingClientRect().top <= header.offsetHeight + 1
+      day = tab.dataset.tab
+      update()
+      if (!stuck) return
+      const panel = panels.find(item => item.dataset.panel === day)
+      window.scrollTo({ top: panel.getBoundingClientRect().top + scrollY - header.offsetHeight - dayTabs.offsetHeight })
+    }
     tab.onkeydown = e => {
       const pos = { ArrowRight:index+1, ArrowLeft:index-1, Home:0, End:tabs.length-1 }[e.key]
       if (pos === undefined) return

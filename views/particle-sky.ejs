@@ -1,5 +1,6 @@
 <div class="particle-sky" aria-hidden="true">
   <span class="static-sky"></span>
-  <canvas id="setCanvas" data-three="<%= asset('vendor/three.min.js') %>"<% if (typeof hero !== 'undefined' && hero) { %> data-hero<% } %>></canvas>
+  <canvas id="setCanvas" data-three="<%= asset('vendor/three.min.js') %>"<% if (typeof hero !== 'undefined' && hero) { %> data-hero data-logo="<%= asset('logo/pdsc-icon.png') %>"<% } %>></canvas>
 </div>
+<% if (typeof hero !== 'undefined' && hero) { %><script defer src="<%= asset('field.js') %>"></script><% } %>
 <script defer src="<%= asset('scene.js') %>"></script>
